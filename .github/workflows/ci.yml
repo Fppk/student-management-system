@@ -4,6 +4,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,9 +58,10 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
-        env: { GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} }
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # 闸 5：commit 信息规范（Node 只跑在 GitHub runner 上；组员本地不需要 Node，
+  # 闸 5：commit 信息规范（Node 只跑在 GitHub runner 上；本地不需要 Node，
   #       因为 AiGuard 里已经用 Java 做了同样的格式校验）
   commitlint:
     runs-on: ubuntu-latest
