@@ -53,7 +53,7 @@ public class InitStatusController {
         return Result.ok(body);
     }
 
-    /** 元信息：启动参数与环境（方便组员截屏发给负责人）。 */
+    /** 元信息：启动参数与环境（截图贴到群里，方便对照排查）。 */
     @GetMapping("/meta")
     public Result<Map<String, Object>> meta() {
         Map<String, Object> m = new LinkedHashMap<>();

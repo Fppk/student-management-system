@@ -16,4 +16,4 @@ app:
   init:
     schema: true
     seed: false          # 生产不自动灌演示数据
-    status-public: false # 状态页对组员关闭（由负责人查看）
+    status-public: false # 状态页仅供本机查看，不对公网开放

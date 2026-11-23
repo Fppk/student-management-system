@@ -3,34 +3,34 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * AiGuard —— 跨平台（Windows/Linux 通用）的提交前守卫，纯 JDK 运行，不需要 bash / node / 外部工具。
  *
  * 用法（Windows 与 Linux 相同，均在 backend 目录下）：
  *   编译：javac -d "target/tools-classes" "tools/AiGuard.java"
- *   运行：java -cp "target/tools-classes" AiGuard [--owner=student] [--base=origin/main]
+ *   运行：java -cp "target/tools-classes" AiGuard [--base=origin/main]
+ *   由 Maven 自动调用：mvnw.cmd -B -ntp validate
  *
  * 退出码：0 通过；1 有 FAIL（CI / 合并据此拒绝）。
- * 检查项（与 AGENTS.md 一致）：
- *   1). 禁区文件是否被改动（只允许 init 负责人）
- *   2). 二进制/数据/本地配置文件不得进入版本库
- *   3). 单文件 >5MB 失败，>1MB 警告
- *   4). Java 中不得出现建表/改表 SQL
- *   5). 模块越界（--owner 指定自己负责的模块）
- *   6). 改动文件的提交信息格式（最近一条 HEAD 标题）
+ *
+ * 这个仓库没有角色分工，所有人都能改任何文件。因此这里不检查“谁改的”，只检查
+ * “改出来的东西是否会把五个人的共用环境弄坏”：
+ *   1). 二进制/数据库/本地配置绝不能进版本库
+ *   2). 单文件 >5MB 失败，>1MB 警告
+ *   3). Java 中不得出现建表/改表 SQL（表结构只能由 schema.sql 表达）
+ *   4). 提交信息格式（<type>(<scope>): <subject>）
+ *   5). 公共契约文件被改动 → 只提示（[WARN]），供所有人知道，不拦人
  */
 public final class AiGuard {
 
-    private static final Set<String> PROTECTED = Set.of(
+    /** 公共契约文件：改它们不违规，但会让所有人受影响，因此只提示。 */
+    private static final Set<String> CONTRACT_FILES = Set.of(
             "backend/pom.xml",
             "backend/src/main/resources/application.yml",
             "backend/src/main/resources/application-dev.yml",
@@ -39,14 +39,17 @@ public final class AiGuard {
             "backend/src/main/resources/data.sql",
             "backend/src/main/java/edu/student/common/Result.java",
             "backend/src/main/java/edu/student/common/GlobalExceptionHandler.java",
+            "backend/src/main/java/edu/student/common/BizException.java",
             "backend/tools/AiGuard.java",
+            "commitlint.config.cjs",
             "AGENTS.md",
             "CLAUDE.md");
 
-    private static final Pattern BINARY = Pattern.compile("(?i).*\\.(mv\\.db|trace\\.db|lock\\.db|jar|class|zip|rar|7z|exe|dll|so)$");
+    private static final Pattern BINARY =
+            Pattern.compile("(?i).*\\.(mv\\.db|trace\\.db|lock\\.db|jar|class|zip|rar|7z|exe|dll|so)$");
     private static final Pattern SQL_IN_JAVA = Pattern.compile("(?i)\\b(create|drop|alter)\\s+table\\b");
     private static final Pattern COMMIT_MSG = Pattern.compile(
-            "^(feat|fix|refactor|test|docs|style|chore|build|ci)(\\([a-z]+\\))?: .{1,50}$");
+            "^(feat|fix|refactor|test|docs|style|chore|build|ci|init)(\\([a-z]+\\))?: .{1,50}$");
 
     private static int failures = 0;
     private static int warnings = 0;
@@ -54,12 +57,11 @@ public final class AiGuard {
     private static final List<String> warnMsgs = new ArrayList<>();
 
     public static void main(String[] argv) {
-        String owner = arg(argv, "--owner=");
         String base = arg(argv, "--base=");
         if (base == null || base.isBlank()) {
             base = "origin/main";
         }
-        System.out.println("AiGuard 运行：base=" + base + "，owner=" + (owner == null ? "(未指定，跳过模块越界检查)" : owner));
+        System.out.println("AiGuard 运行：base=" + base);
 
         List<String> files = changedFiles(base);
         if (files.isEmpty()) {
@@ -69,11 +71,10 @@ public final class AiGuard {
         System.out.println("待检查文件 " + files.size() + " 个。");
 
         for (String f : files) {
-            checkProtected(f);
             checkBinary(f);
             checkSize(f);
             checkJavaSql(f);
-            checkModuleScope(f, owner);
+            noteContract(f);
         }
         checkCommitMessage();
 
@@ -83,7 +84,7 @@ public final class AiGuard {
         if (failures > 0) {
             System.out.println();
             System.out.println("========== 未通过（" + failures + " 项） ==========");
-            System.out.println("请按上面 [FAIL] 修复后再提交，规则见 AGENTS.md。不明白就找 init 负责人，不要自己猜。");
+            System.out.println("请按上面 [FAIL] 修复后再提交。规则见 AGENTS.md。");
             System.exit(1);
         }
         System.out.println("========== AiGuard 通过（警告 " + warnings + "） ==========");
@@ -91,12 +92,6 @@ public final class AiGuard {
     }
 
     // ---------------- 检查项 ----------------
-
-    private static void checkProtected(String f) {
-        if (PROTECTED.contains(f)) {
-            fail("禁区文件被修改：" + f + "（只能由 init 负责人改，见 AGENTS.md 责任人表）");
-        }
-    }
 
     private static void checkBinary(String f) {
         if (BINARY.matcher(f).matches()) {
@@ -125,30 +120,21 @@ public final class AiGuard {
             String text = Files.readString(Path.of(f), StandardCharsets.UTF_8);
             Matcher m = SQL_IN_JAVA.matcher(text);
             if (m.find()) {
-                fail("Java 中出现建表/改表 SQL：" + f + "（表结构统一由 init 的 schema.sql 负责）");
+                fail("Java 中出现建表/改表 SQL：" + f + "（表结构只能写在 schema.sql）");
             }
         } catch (IOException e) {
             warn("无法读取 " + f + "：" + e.getMessage());
         }
     }
 
-    private static void checkModuleScope(String f, String owner) {
-        if (owner == null || owner.isBlank()) return;
-        String mod = moduleOf(f);
-        if (mod != null && !mod.equals(owner)) {
-            fail("越界：" + f + " 属于 " + mod + " 模块，而你只负责 " + owner);
+    /** 契约文件只提示，不拦：让所有人从 CI 结果里看到“有人动了共同前提”。 */
+    private static void noteContract(String f) {
+        if (CONTRACT_FILES.contains(f)) {
+            warn("改动了公共契约文件：" + f + "（不拦，但请在 PR 描述里说明原因，其他人要跟着处理）");
         }
-    }
-
-    private static String moduleOf(String f) {
-        String[] mods = {"student", "course", "enrollment", "system"};
-        for (String m : mods) {
-            if (f.startsWith("backend/src/main/java/edu/student/" + m + "/")
-                    || f.startsWith("backend/src/main/resources/templates/" + m + "/")) {
-                return m;
-            }
+        if (f.startsWith(".github/")) {
+            warn("改动了 CI/合并配置：" + f + "（会影响所有人的合并流程，请在 PR 描述里说明）");
         }
-        return null;
     }
 
     private static void checkCommitMessage() {

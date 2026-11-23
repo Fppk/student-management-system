@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 /**
  * 全局异常处理（第 4 章）。业务代码只管抛 {@link BizException} 或直接返回 Result，
- * 禁止在各 Controller 里手写 try/catch 包装返回。由 init 负责人独占。
+ * 禁止在各 Controller 里手写 try/catch 包装返回。公共契约，改动请走 PR。
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

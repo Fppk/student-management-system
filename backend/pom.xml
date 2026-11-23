@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- ================= 由 init 负责人独占，其他人禁止修改 ================= -->
+    <!-- ================= 技术栈与版本：所有人共用，改动请走 PR 说明理由 ================= -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -94,7 +94,7 @@
                             </arguments>
                         </configuration>
                     </execution>
-                    <!-- 2) 运行 AiGuard：owner 由命令行 -Downer 传入，可省略 -->
+                    <!-- 2) 运行 AiGuard（无角色参数：所有人同一条命令） -->
                     <execution>
                         <id>run-ai-guard</id>
                         <phase>validate</phase>
@@ -107,7 +107,6 @@
                                 <argument>-cp</argument>
                                 <argument>${project.build.directory}/tools-classes</argument>
                                 <argument>AiGuard</argument>
-                                <argument>--owner=${owner}</argument>
                                 <argument>--base=origin/main</argument>
                             </arguments>
                         </configuration>

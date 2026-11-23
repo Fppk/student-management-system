@@ -16,13 +16,14 @@
 | `test` | 测试 |
 | `docs` | 文档 |
 | `style` | 格式（不影响逻辑） |
-| `chore` | 杂项（构建脚本以外的小事） |
-| `build` | 构建/依赖（仅 init 负责人可改 pom） |
+| `chore` | 杂项 |
+| `build` | 构建/依赖（`pom.xml`） |
 | `ci` | CI 配置 |
+| `init` | 初始化、基础设施、骨架 |
 
 ## 二、scope（模块名，必填；`docs`/`ci`/`chore` 可省略）
 
-`student` / `course` / `enrollment` / `system` / `init` / `common` / `web` / `db` / `ci` / `docs`
+`student` / `course` / `enrollment` / `system` / `init` / `common` / `web` / `db` / `deps`
 
 **一个 commit 只允许一个 scope**；混多个模块的改动请拆成多个 commit。
 
@@ -43,8 +44,8 @@
 ```
 feat(student): 增加按姓名模糊查询与分页
 fix(enrollment): 修复选课事务异常未回滚
-init: 新增 H2 初始化与启动自检
-ci: 加入 gitleaks 与 commitlint 校验
+init: 新增启动自检与 H2 种子数据
+ci: 加入 gitleaks 与 AiGuard 校验
 docs(course): 补充课程类型接口说明
 ```
 
@@ -57,5 +58,5 @@ docs(course): 补充课程类型接口说明
 
 ## 七、强制方式
 
-- 本地：`.githooks/commit-msg`（`git config core.hooksPath .githooks` 后启用）；
+- 本地：`mvnw.cmd -B -ntp validate`（AiGuard 校验最近一条提交信息）；
 - CI：`commitlint` 校验 PR 内全部 commit，不通过即红，禁止合并。

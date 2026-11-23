@@ -1,4 +1,4 @@
-# 公共配置（由 init 负责人独占）。环境差异走 application-dev.yml / application-prod.yml。
+# 公共配置（所有人共用；改动请走 PR 并在描述里说明原因）。环境差异走 application-dev.yml / application-prod.yml。
 server:
   port: ${SERVER_PORT:8080}
   servlet:
@@ -40,7 +40,7 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-# init 负责人提供的初始化开关
+# 初始化开关（谁都可以改，但会影响所有人的启动行为）
 app:
   init:
     # 启动时执行 schema.sql / data.sql（幂等，每次启动都可安全执行）

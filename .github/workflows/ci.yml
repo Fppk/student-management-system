@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: AiGuard
-        # 组员在 Windows 上跑的是同样的命令：mvnw.cmd -B -ntp validate -Downer=<模块>
+        # 与 Windows 上执行同一条命令：mvnw.cmd -B -ntp validate
         run: |
           cd backend
           git fetch origin main --depth=1
