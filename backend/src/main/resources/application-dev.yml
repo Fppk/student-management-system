@@ -1,0 +1,25 @@
+# dev：每人本地一份 H2 文件库，互不干扰；DB_PATH 可用环境变量覆盖。
+# H2 文件路径相对 backend/ 目录；首个启动会把 backend/db/ 建出来（已在 .gitignore）。
+spring:
+  datasource:
+    url: jdbc:h2:file:./db/students;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  sql:
+    init:
+      mode: never   # 由 init Runner 执行，避免 Spring 与 MyBatis-Plus 顺序竞争
+
+logging:
+  level:
+    root: info
+    edu.student: debug
+
+app:
+  init:
+    schema: true
+    seed: true
+    status-public: true

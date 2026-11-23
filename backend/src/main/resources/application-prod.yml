@@ -1,0 +1,19 @@
+# prod：演示/打包用。数据仍为 H2 文件库（大作业不定 MySQL），路径可用环境变量指定。
+spring:
+  datasource:
+    url: jdbc:h2:file:${DB_PATH:./db/students};MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: "${DB_PASSWORD:}"
+  h2:
+    console:
+      enabled: false
+logging:
+  level:
+    root: warn
+    edu.student: info
+app:
+  init:
+    schema: true
+    seed: false          # 生产不自动灌演示数据
+    status-public: false # 状态页对组员关闭（由负责人查看）

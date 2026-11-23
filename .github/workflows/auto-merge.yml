@@ -1,0 +1,38 @@
+name: Auto Merge
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  squash-merge:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
+    steps:
+      - name: 找到 CI 对应的 PR，检查后 squash merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "未找到对应 PR，跳过"; exit 0; fi
+          echo "PR #$pr"
+          gh pr checks "$pr" --json state,bucket --jq '.[] | "\(.bucket) \(.state)"' || true
+          bad=$(gh pr checks "$pr" --json bucket --jq '.[].bucket' | grep -vE '^(pass|skipping|neutral)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::notice::PR #$pr 仍有未通过检查：$bad，不合并"
+            exit 0
+          fi
+          gh pr merge "$pr" --squash --delete-branch

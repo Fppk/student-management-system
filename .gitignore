@@ -1,0 +1,24 @@
+# 构建产物
+backend/target/
+backend/**/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.class
+
+# H2 数据文件（每台机器各自生成，禁止提交）
+backend/db/
+*.mv.db
+*.trace.db
+
+# 本地配置（真值不进仓库）
+.env
+.env.local
+backend/src/main/resources/application-local.yml
+*.local.yml
+
+# 系统文件
+.DS_Store
+Thumbs.db
