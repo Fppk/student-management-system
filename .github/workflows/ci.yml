@@ -71,8 +71,9 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
+      - name: 安装 commitlint
+        run: npm i --no-save --no-audit --no-fund @commitlint/cli@19 @commitlint/config-conventional@19
       - name: commitlint
         run: |
           git fetch origin main --depth=1
-          npx --yes --package @commitlint/cli@19 --package @commitlint/config-conventional@19 \
-            commitlint --from origin/main --to HEAD --verbose
+          npx commitlint --from origin/main --to HEAD --verbose
