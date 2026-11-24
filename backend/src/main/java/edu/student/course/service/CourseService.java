@@ -8,6 +8,7 @@ import edu.student.course.entity.Course;
 import edu.student.course.mapper.CourseMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -58,6 +59,7 @@ public class CourseService {
         if (course == null) {
             throw new BizException(404, "课程不存在，id=" + id);
         }
+        fillEnrolledCounts(List.of(course));
         return course;
     }
 
@@ -97,14 +99,32 @@ public class CourseService {
         existing.setCourseName(req.getCourseName().trim());
         if (req.getCredit() != null) existing.setCredit(req.getCredit());
         existing.setTeacher(req.getTeacher());
-        if (req.getCapacity() != null) existing.setCapacity(req.getCapacity());
+        if (req.getCapacity() != null) {
+            long enrolled = countEnrollments(id);
+            if (req.getCapacity() < enrolled) {
+                throw new BizException(400, "课程容量不能小于当前已选人数（" + enrolled + " 人）");
+            }
+            existing.setCapacity(req.getCapacity());
+        }
         existing.setSemester(req.getSemester());
         courseMapper.updateById(existing);
         return courseMapper.selectById(id);
     }
 
+    @Transactional
     public void delete(Long id) {
         getById(id);
+        long enrolled = countEnrollments(id);
+        if (enrolled > 0) {
+            throw new BizException(400, "该课程还有 " + enrolled + " 条选课记录，请先处理选课后再删除");
+        }
         courseMapper.deleteById(id);
+    }
+
+    private long countEnrollments(Long courseId) {
+        Long value = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_enrollment WHERE course_id = ? AND deleted = 0",
+                Long.class, courseId);
+        return value == null ? 0 : value;
     }
 }
