@@ -2,182 +2,145 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="zh">
 <head th:replace="~{fragments/layout :: head('课程管理')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav('courses')}"></nav>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('courses')}"></aside>
 
-<div class="container">
-    <div id="alertBox" class="alert"></div>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('课程管理')}"></header>
 
-    <div class="card">
-        <div class="toolbar">
-            <div class="toolbar-group">
-                <input id="keyword" type="text" placeholder="输入课程代码、名称或教师..." style="width: 260px;"
-                       onkeydown="if(event.key==='Enter') search()">
-                <button onclick="search()">搜索</button>
-                <button onclick="resetSearch()">重置</button>
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Courses</p>
+                    <h1 class="page-title">课程管理</h1>
+                    <p class="page-subtitle">维护课程目录、学分、任课教师与容量，点击课程名称查看选课名单。</p>
+                </div>
+                <div class="page-actions">
+                    <button class="btn btn-primary" id="createCourseBtn" type="button">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        新增课程
+                    </button>
+                </div>
             </div>
-            <button class="btn-primary" onclick="openModal()">+ 新增课程</button>
-        </div>
 
-        <table>
-            <thead>
-            <tr>
-                <th>课程代码</th>
-                <th>课程名称</th>
-                <th>学分</th>
-                <th>任课教师</th>
-                <th>已选 / 容量</th>
-                <th>学期</th>
-                <th style="width: 140px;">操作</th>
-            </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-        </table>
+            <section class="card">
+                <div class="card-toolbar">
+                    <div class="toolbar">
+                        <div class="toolbar-group">
+                            <input class="input" id="courseKeyword" type="search" placeholder="搜索课程代码、名称或教师..." style="width:300px;">
+                            <button class="btn" id="courseSearchBtn" type="button">搜索</button>
+                            <button class="btn btn-ghost" id="courseResetBtn" type="button">重置</button>
+                        </div>
+                        <div class="toolbar-group">
+                            <span class="muted text-sm">每页</span>
+                            <select class="select" id="coursePageSize">
+                                <option value="8">8 条</option>
+                                <option value="12">12 条</option>
+                                <option value="20">20 条</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
 
-        <div class="pagination">
-            <span id="pageInfo">共 0 条</span>
-            <button onclick="changePage(-1)">上一页</button>
-            <button onclick="changePage(1)">下一页</button>
-        </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>课程</th>
+                            <th>任课教师</th>
+                            <th>学分</th>
+                            <th style="width:180px;">容量使用</th>
+                            <th>学期</th>
+                            <th style="width:190px;">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="courseTableBody">
+                        <tr><td colspan="6"><div class="skeleton skeleton-line"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span class="table-info" id="coursePageInfo">加载中...</span>
+                    <div class="pager" id="coursePager"></div>
+                </div>
+            </section>
+        </main>
     </div>
 </div>
 
-<div id="modalBackdrop" class="modal-backdrop">
-    <div class="modal">
-        <h3 id="modalTitle">新增课程</h3>
-        <input type="hidden" id="editId">
-        <div class="form-row">
-            <label>课程代码 *</label>
-            <input id="fCourseCode" type="text" placeholder="如 CS501">
+<dialog class="dialog" id="courseDialog">
+    <form id="courseForm">
+        <div class="dialog-head">
+            <div>
+                <h2 id="courseDialogTitle">新增课程</h2>
+                <p>课程代码在系统内唯一，容量不能小于当前已选人数。</p>
+            </div>
+            <button class="drawer-close" type="button" data-close-course-dialog aria-label="关闭">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
         </div>
-        <div class="form-row">
-            <label>课程名称 *</label>
-            <input id="fCourseName" type="text" placeholder="如 计算机网络">
+        <div class="dialog-body">
+            <input type="hidden" id="courseId">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="courseCode">课程代码 <span class="required">*</span></label>
+                    <input class="input" id="courseCode" required maxlength="20" placeholder="如 CS501">
+                </div>
+                <div class="field">
+                    <label for="courseName">课程名称 <span class="required">*</span></label>
+                    <input class="input" id="courseName" required maxlength="100" placeholder="如 计算机网络">
+                </div>
+                <div class="field">
+                    <label for="courseCredit">学分</label>
+                    <input class="input" id="courseCredit" type="number" min="0" max="20" step="0.5" value="2.0">
+                </div>
+                <div class="field">
+                    <label for="courseTeacher">任课教师</label>
+                    <input class="input" id="courseTeacher" maxlength="50" placeholder="如 陈老师">
+                </div>
+                <div class="field">
+                    <label for="courseCapacity">课程容量 <span class="required">*</span></label>
+                    <input class="input" id="courseCapacity" type="number" min="1" max="9999" required value="60">
+                    <span class="field-hint" id="courseCapacityHint">至少为 1</span>
+                </div>
+                <div class="field">
+                    <label for="courseSemester">开课学期</label>
+                    <input class="input" id="courseSemester" maxlength="20" value="2026-2027-1">
+                </div>
+            </div>
         </div>
-        <div class="form-row">
-            <label>学分</label>
-            <input id="fCredit" type="number" step="0.5" min="0" value="2.0">
+        <div class="dialog-actions">
+            <button class="btn" type="button" data-close-course-dialog>取消</button>
+            <button class="btn btn-primary" id="courseSaveBtn" type="submit">保存</button>
         </div>
-        <div class="form-row">
-            <label>任课教师</label>
-            <input id="fTeacher" type="text" placeholder="如 陈老师">
+    </form>
+</dialog>
+
+<aside class="drawer" id="courseDrawer">
+    <div class="drawer-head">
+        <div>
+            <h2 id="courseDrawerTitle">课程详情</h2>
+            <p>课程信息与选课名单</p>
         </div>
-        <div class="form-row">
-            <label>课程容量 *</label>
-            <input id="fCapacity" type="number" min="1" value="60">
-        </div>
-        <div class="form-row">
-            <label>开课学期</label>
-            <input id="fSemester" type="text" value="2026-2027-1">
-        </div>
-        <div class="modal-actions">
-            <button onclick="closeModal()">取消</button>
-            <button class="btn-primary" onclick="saveCourse()">保存</button>
-        </div>
+        <button class="drawer-close" type="button" onclick="closeDrawer()" aria-label="关闭">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+        </button>
     </div>
-</div>
+    <div class="drawer-body" id="courseDrawerBody">
+        <div class="skeleton skeleton-line"></div>
+        <div class="skeleton skeleton-line"></div>
+        <div class="skeleton skeleton-line"></div>
+    </div>
+</aside>
 
-<script>
-let currentPage = 1;
-const pageSize = 8;
-let totalPages = 1;
-
-function showAlert(msg, ok = true) {
-    const box = document.getElementById('alertBox');
-    box.className = 'alert ' + (ok ? 'alert-ok' : 'alert-error');
-    box.textContent = msg;
-    box.style.display = 'block';
-    setTimeout(() => { box.style.display = 'none'; }, 3500);
-}
-
-function esc(v) {
-    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-async function loadData() {
-    const kw = encodeURIComponent(document.getElementById('keyword').value.trim());
-    const res = await fetch(`/api/courses?page=${currentPage}&size=${pageSize}&keyword=${kw}`);
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '加载失败', false); return; }
-    const page = json.data;
-    totalPages = Math.max(1, page.pages || 1);
-    document.getElementById('pageInfo').textContent = `第 ${page.current} / ${totalPages} 页，共 ${page.total} 条`;
-
-    const tbody = document.getElementById('tbody');
-    if (!page.records || page.records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;">暂无课程数据</td></tr>';
-        return;
-    }
-    tbody.innerHTML = page.records.map(c => `
-        <tr>
-            <td>${esc(c.courseCode)}</td>
-            <td>${esc(c.courseName)}</td>
-            <td>${esc(c.credit)}</td>
-            <td>${esc(c.teacher)}</td>
-            <td><span class="badge">${c.enrolledCount ?? 0} / ${c.capacity ?? 0}</span></td>
-            <td>${esc(c.semester)}</td>
-            <td>
-                <button class="btn-sm" onclick='openModal(${JSON.stringify(c)})'>编辑</button>
-                <button class="btn-sm btn-danger" onclick="delCourse(${c.id}, '${esc(c.courseName)}')">删除</button>
-            </td>
-        </tr>
-    `).join('');
-}
-
-function search() { currentPage = 1; loadData(); }
-function resetSearch() { document.getElementById('keyword').value = ''; currentPage = 1; loadData(); }
-function changePage(delta) {
-    const next = currentPage + delta;
-    if (next >= 1 && next <= totalPages) { currentPage = next; loadData(); }
-}
-
-function openModal(c = null) {
-    document.getElementById('modalTitle').textContent = c ? '编辑课程' : '新增课程';
-    document.getElementById('editId').value = c ? c.id : '';
-    document.getElementById('fCourseCode').value = c ? (c.courseCode || '') : '';
-    document.getElementById('fCourseName').value = c ? (c.courseName || '') : '';
-    document.getElementById('fCredit').value = c ? (c.credit ?? 2.0) : 2.0;
-    document.getElementById('fTeacher').value = c ? (c.teacher || '') : '';
-    document.getElementById('fCapacity').value = c ? (c.capacity ?? 60) : 60;
-    document.getElementById('fSemester').value = c ? (c.semester || '2026-2027-1') : '2026-2027-1';
-    document.getElementById('modalBackdrop').style.display = 'flex';
-}
-
-function closeModal() {
-    document.getElementById('modalBackdrop').style.display = 'none';
-}
-
-async function saveCourse() {
-    const id = document.getElementById('editId').value;
-    const payload = {
-        courseCode: document.getElementById('fCourseCode').value.trim(),
-        courseName: document.getElementById('fCourseName').value.trim(),
-        credit: parseFloat(document.getElementById('fCredit').value || '2.0'),
-        teacher: document.getElementById('fTeacher').value.trim(),
-        capacity: parseInt(document.getElementById('fCapacity').value || '60', 10),
-        semester: document.getElementById('fSemester').value.trim()
-    };
-    const res = await fetch(id ? `/api/courses/${id}` : '/api/courses', {
-        method: id ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '保存失败', false); return; }
-    closeModal();
-    showAlert(id ? '课程信息已更新' : '课程已新增');
-    loadData();
-}
-
-async function delCourse(id, name) {
-    if (!confirm(`确定删除课程《${name}》吗？`)) return;
-    const res = await fetch(`/api/courses/${id}`, { method: 'DELETE' });
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '删除失败', false); return; }
-    showAlert('已删除课程：' + name);
-    loadData();
-}
-
-loadData();
-</script>
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/courses.js"></script>
 </body>
 </html>

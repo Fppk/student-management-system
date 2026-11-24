@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务异常 - 学生管理系统</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="page" style="max-width:720px;padding-top:12vh;">
+    <div class="card" style="padding:36px;text-align:center;">
+        <div class="brand-mark" style="margin:0 auto 16px;width:54px;height:54px;background:linear-gradient(135deg,#fca5a5,#dc2626);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:28px;height:28px;">
+                <path d="M12 8v5M12 16.5v.5"/>
+                <circle cx="12" cy="12" r="9"/>
+            </svg>
+        </div>
+        <p class="eyebrow" style="color:var(--danger);">500 Server Error</p>
+        <h1 class="page-title" style="font-size:32px;">服务开了个小差</h1>
+        <p class="page-subtitle" style="margin:10px auto 22px;">请求没有完成。可以返回首页重试，或查看后端日志定位具体异常。</p>
+        <a class="btn btn-primary" href="/">返回首页</a>
+        <a class="btn" href="/init/status" target="_blank" style="margin-left:8px;">运行自检</a>
+    </div>
+</main>
+</body>
+</html>
