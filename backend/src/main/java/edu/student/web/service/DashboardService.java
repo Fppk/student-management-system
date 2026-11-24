@@ -125,7 +125,7 @@ public class DashboardService {
                 FROM sys_enrollment e
                 JOIN sys_student s ON s.id = e.student_id
                 JOIN sys_course c ON c.id = e.course_id
-                WHERE e.deleted = 0
+                WHERE e.deleted = 0 AND s.deleted = 0 AND c.deleted = 0
                 ORDER BY e.id DESC
                 LIMIT 6
                 """;
