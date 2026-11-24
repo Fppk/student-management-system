@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:replace="~{fragments/layout :: head('首页概览')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('home')}"></nav>
+
+<div class="container">
+    <div class="card">
+        <h2 style="margin-top:0;">系统运行状态</h2>
+        <p>
+            初始化自检：
+            <span th:if="${status.data.allOk}" class="badge badge-ok">OK（H2 数据库与种子数据就绪）</span>
+            <span th:unless="${status.data.allOk}" class="badge" style="background:#ffebe9;color:#cf222e;">FAIL（详见 /init/status）</span>
+        </p>
+        <p class="muted" th:text="'数据表：' + ${status.data.tables}">数据表：...</p>
+    </div>
+
+    <div class="grid-3">
+        <div class="card">
+            <div class="muted">在校学生（sys_student）</div>
+            <div class="stat-num" th:text="${studentCount}">10</div>
+            <p class="muted">支持学号/姓名搜索、分页与增删改查。</p>
+            <a class="btn btn-primary" href="/students">进入学生管理</a>
+        </div>
+        <div class="card">
+            <div class="muted">开设课程（sys_course）</div>
+            <div class="stat-num" th:text="${courseCount}">6</div>
+            <p class="muted">支持课程代码/名称/教师搜索、容量设置。</p>
+            <a class="btn btn-primary" href="/courses">进入课程管理</a>
+        </div>
+        <div class="card">
+            <div class="muted">选课记录（sys_enrollment）</div>
+            <div class="stat-num" th:text="${enrollmentCount}">0</div>
+            <p class="muted">支持选课容量校验、退课与成绩录入。</p>
+            <a class="btn btn-primary" href="/enrollments">进入选课与成绩</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">开发与调试入口</h3>
+        <ul>
+            <li><a href="/init/status">/init/status</a> —— 初始化自检（JSON）</li>
+            <li><a href="/init/meta">/init/meta</a> —— 本机 JDK / 操作系统信息（JSON）</li>
+            <li><a href="/api/students">/api/students</a> · <a href="/api/courses">/api/courses</a> · <a href="/api/enrollments">/api/enrollments</a> —— REST 接口</li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>
