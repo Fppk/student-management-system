@@ -10,8 +10,18 @@ backend/**/target/
 
 # H2 数据文件（每台机器各自生成，禁止提交）
 backend/db/
+db/
+**/db/*.mv.db
+**/db/*.trace.db
 *.mv.db
 *.trace.db
+*.lock.db
+
+# 本地日志与临时截图
+*.log
+hs_err_pid*
+/*.png
+backend/*.png
 
 # 本地配置（真值不进仓库）
 .env

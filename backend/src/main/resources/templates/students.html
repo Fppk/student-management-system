@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:replace="~{fragments/layout :: head('学生管理')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('students')}"></nav>
+
+<div class="container">
+    <div id="alertBox" class="alert"></div>
+
+    <div class="card">
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <input id="keyword" type="text" placeholder="输入学号或姓名搜索..." style="width: 240px;"
+                       onkeydown="if(event.key==='Enter') search()">
+                <button onclick="search()">搜索</button>
+                <button onclick="resetSearch()">重置</button>
+            </div>
+            <button class="btn-primary" onclick="openModal()">+ 新增学生</button>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>性别</th>
+                <th>年级</th>
+                <th>专业</th>
+                <th>联系电话</th>
+                <th style="width: 140px;">操作</th>
+            </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+
+        <div class="pagination">
+            <span id="pageInfo">共 0 条</span>
+            <button onclick="changePage(-1)">上一页</button>
+            <button onclick="changePage(1)">下一页</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+        <h3 id="modalTitle">新增学生</h3>
+        <input type="hidden" id="editId">
+        <div class="form-row">
+            <label>学号 *</label>
+            <input id="fStudentNo" type="text" placeholder="如 2024002211">
+        </div>
+        <div class="form-row">
+            <label>姓名 *</label>
+            <input id="fName" type="text" placeholder="如 张小明">
+        </div>
+        <div class="form-row">
+            <label>性别</label>
+            <select id="fGender">
+                <option value="男">男</option>
+                <option value="女">女</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label>年级</label>
+            <input id="fGrade" type="text" placeholder="如 2024">
+        </div>
+        <div class="form-row">
+            <label>专业</label>
+            <input id="fMajor" type="text" placeholder="如 软件工程">
+        </div>
+        <div class="form-row">
+            <label>联系电话</label>
+            <input id="fPhone" type="text" placeholder="如 13800000011">
+        </div>
+        <div class="modal-actions">
+            <button onclick="closeModal()">取消</button>
+            <button class="btn-primary" onclick="saveStudent()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+const pageSize = 8;
+let totalPages = 1;
+
+function showAlert(msg, ok = true) {
+    const box = document.getElementById('alertBox');
+    box.className = 'alert ' + (ok ? 'alert-ok' : 'alert-error');
+    box.textContent = msg;
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 3500);
+}
+
+function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadData() {
+    const kw = encodeURIComponent(document.getElementById('keyword').value.trim());
+    const res = await fetch(`/api/students?page=${currentPage}&size=${pageSize}&keyword=${kw}`);
+    const json = await res.json();
+    if (json.code !== 200) { showAlert(json.message || '加载失败', false); return; }
+    const page = json.data;
+    totalPages = Math.max(1, page.pages || 1);
+    document.getElementById('pageInfo').textContent = `第 ${page.current} / ${totalPages} 页，共 ${page.total} 条`;
+
+    const tbody = document.getElementById('tbody');
+    if (!page.records || page.records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;">暂无学生数据</td></tr>';
+        return;
+    }
+    tbody.innerHTML = page.records.map(s => `
+        <tr>
+            <td>${esc(s.studentNo)}</td>
+            <td>${esc(s.name)}</td>
+            <td>${esc(s.gender)}</td>
+            <td>${esc(s.grade)}</td>
+            <td>${esc(s.major)}</td>
+            <td>${esc(s.phone)}</td>
+            <td>
+                <button class="btn-sm" onclick='openModal(${JSON.stringify(s)})'>编辑</button>
+                <button class="btn-sm btn-danger" onclick="delStudent(${s.id}, '${esc(s.name)}')">删除</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function search() { currentPage = 1; loadData(); }
+function resetSearch() { document.getElementById('keyword').value = ''; currentPage = 1; loadData(); }
+function changePage(delta) {
+    const next = currentPage + delta;
+    if (next >= 1 && next <= totalPages) { currentPage = next; loadData(); }
+}
+
+function openModal(s = null) {
+    document.getElementById('modalTitle').textContent = s ? '编辑学生' : '新增学生';
+    document.getElementById('editId').value = s ? s.id : '';
+    document.getElementById('fStudentNo').value = s ? (s.studentNo || '') : '';
+    document.getElementById('fName').value = s ? (s.name || '') : '';
+    document.getElementById('fGender').value = s ? (s.gender || '男') : '男';
+    document.getElementById('fGrade').value = s ? (s.grade || '') : '2024';
+    document.getElementById('fMajor').value = s ? (s.major || '') : '';
+    document.getElementById('fPhone').value = s ? (s.phone || '') : '';
+    document.getElementById('modalBackdrop').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('modalBackdrop').style.display = 'none';
+}
+
+async function saveStudent() {
+    const id = document.getElementById('editId').value;
+    const payload = {
+        studentNo: document.getElementById('fStudentNo').value.trim(),
+        name: document.getElementById('fName').value.trim(),
+        gender: document.getElementById('fGender').value,
+        grade: document.getElementById('fGrade').value.trim(),
+        major: document.getElementById('fMajor').value.trim(),
+        phone: document.getElementById('fPhone').value.trim()
+    };
+    const res = await fetch(id ? `/api/students/${id}` : '/api/students', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (json.code !== 200) { showAlert(json.message || '保存失败', false); return; }
+    closeModal();
+    showAlert(id ? '学生信息已更新' : '学生已新增');
+    loadData();
+}
+
+async function delStudent(id, name) {
+    if (!confirm(`确定删除学生「${name}」吗？`)) return;
+    const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (json.code !== 200) { showAlert(json.message || '删除失败', false); return; }
+    showAlert('已删除学生：' + name);
+    loadData();
+}
+
+loadData();
+</script>
+</body>
+</html>

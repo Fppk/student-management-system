@@ -1,10 +1,14 @@
 package edu.student.common;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.stream.Collectors;
 
@@ -27,6 +31,22 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
         return ResponseEntity.badRequest().body(Result.fail(400, msg));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Result<Void>> onDuplicate(DuplicateKeyException e) {
+        return ResponseEntity.badRequest()
+                .body(Result.fail(400, "数据已存在（学号、课程代码或选课记录重复），请检查后重试"));
+    }
+
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class
+    })
+    public ResponseEntity<Result<Void>> onBadRequest(Exception e) {
+        return ResponseEntity.badRequest()
+                .body(Result.fail(400, "请求参数格式错误或缺失：" + e.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
