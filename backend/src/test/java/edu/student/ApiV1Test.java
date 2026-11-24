@@ -10,7 +10,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -78,5 +80,24 @@ class ApiV1Test {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.scoredCount").value(1))
                 .andExpect(jsonPath("$.data.studentRanks[0].name").value("张三"));
+    }
+
+    @Test
+    void analyticsPageAndDeleteGuards() throws Exception {
+        mvc.perform(get("/analytics")).andExpect(status().isOk());
+
+        mvc.perform(delete("/api/students/1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        mvc.perform(delete("/api/courses/1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        mvc.perform(put("/api/courses/1")
+                        .contentType("application/json")
+                        .content("{\"courseCode\":\"CS101\",\"courseName\":\"程序设计基础\",\"capacity\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
     }
 }
