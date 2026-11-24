@@ -12,14 +12,15 @@ import java.util.regex.Pattern;
 /**
  * AiGuard —— 跨平台（Windows/Linux/macOS 通用）的提交前守卫，纯 JDK 运行。
  *
- * 用法（Windows 与 Linux/macOS 相同，均在 backend 目录下）：
- *   编译：javac -d "target/tools-classes" "tools/AiGuard.java"
- *   运行：java -cp "target/tools-classes" AiGuard [--base=origin/main]
- *   由 Maven 自动调用：mvnw(.cmd) -B -ntp validate
+ * 原则：只守真正的环境/安全底线，不用繁琐格式卡死开发：
+ *   1). 二进制/数据库/日志/本地配置绝不能进版本库
+ *   2). 单文件 >5MB 失败，>1MB 警告
+ *   3). Java 中不得出现建表/改表 SQL（表结构只能由 schema.sql 表达）
+ *   4). 提交信息基本合法（<type>[(scope)]: <subject>，允许无 scope，不限制 scope 词汇）
+ *   5). 公共底座文件被改动 → 只提示（[WARN]），不拦人
  */
 public final class AiGuard {
 
-    /** 公共契约文件：改动不拦，但提示 [WARN] 提醒同组同学注意。 */
     private static final Set<String> CONTRACT_FILES = Set.of(
             "backend/pom.xml",
             "backend/src/main/resources/application.yml",
@@ -39,7 +40,7 @@ public final class AiGuard {
             Pattern.compile("(?i).*\\.(mv\\.db|trace\\.db|lock\\.db|jar|class|zip|rar|7z|exe|dll|so|dylib)$");
     private static final Pattern SQL_IN_JAVA = Pattern.compile("(?i)\\b(create|drop|alter)\\s+table\\b");
     private static final Pattern COMMIT_MSG = Pattern.compile(
-            "^(feat|fix|refactor|test|docs|style|chore|build|ci|init)(\\([a-z]+\\))?: .{1,60}$");
+            "^(feat|fix|refactor|test|docs|style|chore|build|ci|init)(\\([a-z0-9_-]+\\))?: .{1,90}$");
 
     private static int failures = 0;
     private static int warnings = 0;
@@ -85,8 +86,6 @@ public final class AiGuard {
         System.exit(0);
     }
 
-    // ---------------- 检查项 ----------------
-
     private static void checkBinary(String f) {
         if (BINARY.matcher(f).matches()) {
             fail("禁止提交二进制/数据文件：" + f);
@@ -123,13 +122,12 @@ public final class AiGuard {
         }
     }
 
-    /** 契约文件只提示，不拦：让所有人从 CI 结果里看到“有人动了共同前提”。 */
     private static void noteContract(String f) {
         if (CONTRACT_FILES.contains(f)) {
-            warn("改动了公共契约文件：" + f + "（不拦，但请在 PR 描述里说明原因）");
+            warn("改动了公共底座文件：" + f + "（不拦，请确保所有测试通过）");
         }
         if (f.startsWith(".github/")) {
-            warn("改动了 CI/合并配置：" + f + "（会影响所有人的合并流程，请在 PR 描述里说明）");
+            warn("改动了 CI/合并配置：" + f);
         }
     }
 
@@ -148,14 +146,11 @@ public final class AiGuard {
                 continue;
             }
             if (!COMMIT_MSG.matcher(msg.trim()).matches()) {
-                fail("提交信息格式不对：\"" + msg + "\"；应为 <type>(<scope>): <subject>，详见 docs/commit规范.md");
+                fail("提交信息格式不对：\"" + msg + "\"；应为 <type>: <subject> 或 <type>(<scope>): <subject>（如 feat: 新增导出功能）");
             }
         }
     }
 
-    // ---------------- 工具 ----------------
-
-    /** 取改动文件：优先 base...HEAD，无 diff 时退回暂存区。 */
     private static List<String> changedFiles(String base) {
         List<String> out = new ArrayList<>();
         String list = git("diff", "--name-only", "--diff-filter=ACMR", base + "...HEAD");
