@@ -2,188 +2,126 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="zh">
 <head th:replace="~{fragments/layout :: head('选课与成绩')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav('enrollments')}"></nav>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('enrollments')}"></aside>
 
-<div class="container">
-    <div id="alertBox" class="alert"></div>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('选课与成绩')}"></header>
 
-    <div class="card">
-        <h3 style="margin-top:0;">学生选课</h3>
-        <div class="toolbar-group">
-            <select id="enrollStudent" style="min-width: 220px;"></select>
-            <select id="enrollCourse" style="min-width: 260px;"></select>
-            <button class="btn-primary" onclick="enroll()">确认选课</button>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="toolbar">
-            <div class="toolbar-group">
-                <select id="filterStudent" onchange="search()">
-                    <option value="">全部学生</option>
-                </select>
-                <select id="filterCourse" onchange="search()">
-                    <option value="">全部课程</option>
-                </select>
-                <button onclick="resetFilter()">重置筛选</button>
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Enrollment</p>
+                    <h1 class="page-title">选课与成绩</h1>
+                    <p class="page-subtitle">完成选课、退课与成绩录入；容量校验和成绩范围校验都由后端事务保护。</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn" href="/analytics">查看成绩分析</a>
+                </div>
             </div>
-        </div>
 
-        <table>
-            <thead>
-            <tr>
-                <th>学号</th>
-                <th>学生姓名</th>
-                <th>课程代码</th>
-                <th>课程名称</th>
-                <th>学分</th>
-                <th>状态</th>
-                <th>成绩</th>
-                <th style="width: 170px;">操作</th>
-            </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-        </table>
+            <section class="card" style="margin-bottom:18px;">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">快速选课</h2>
+                        <p class="card-subtitle">选择学生和课程后提交，后端会校验重复选课与课程容量。</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="toolbar-group" style="align-items:flex-end;">
+                        <div class="field" style="min-width:240px;">
+                            <label for="enrollStudent">学生</label>
+                            <select class="select" id="enrollStudent"></select>
+                        </div>
+                        <div class="field" style="min-width:300px;">
+                            <label for="enrollCourse">课程</label>
+                            <select class="select" id="enrollCourse"></select>
+                        </div>
+                        <button class="btn btn-primary" id="enrollBtn" type="button">确认选课</button>
+                    </div>
+                </div>
+            </section>
 
-        <div class="pagination">
-            <span id="pageInfo">共 0 条</span>
-            <button onclick="changePage(-1)">上一页</button>
-            <button onclick="changePage(1)">下一页</button>
-        </div>
+            <section class="card">
+                <div class="card-toolbar">
+                    <div class="toolbar">
+                        <div class="toolbar-group">
+                            <select class="select" id="filterStudent">
+                                <option value="">全部学生</option>
+                            </select>
+                            <select class="select" id="filterCourse">
+                                <option value="">全部课程</option>
+                            </select>
+                            <button class="btn btn-ghost" id="resetFilterBtn" type="button">重置筛选</button>
+                        </div>
+                        <div class="toolbar-group">
+                            <span class="muted text-sm">每页</span>
+                            <select class="select" id="enrollmentPageSize">
+                                <option value="8">8 条</option>
+                                <option value="12">12 条</option>
+                                <option value="20">20 条</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>学生</th>
+                            <th>课程</th>
+                            <th>学分</th>
+                            <th>状态</th>
+                            <th>成绩</th>
+                            <th>选课时间</th>
+                            <th style="width:190px;">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="enrollmentTableBody">
+                        <tr><td colspan="7"><div class="skeleton skeleton-line"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span class="table-info" id="enrollmentPageInfo">加载中...</span>
+                    <div class="pager" id="enrollmentPager"></div>
+                </div>
+            </section>
+        </main>
     </div>
 </div>
 
-<script>
-let currentPage = 1;
-const pageSize = 8;
-let totalPages = 1;
+<dialog class="dialog" id="scoreDialog">
+    <form id="scoreForm">
+        <div class="dialog-head">
+            <div>
+                <h2>录入成绩</h2>
+                <p>成绩范围 0 ~ 100，保存后状态会变为「已修」。</p>
+            </div>
+            <button class="drawer-close" type="button" data-close-score-dialog aria-label="关闭">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="dialog-body">
+            <input type="hidden" id="scoreEnrollmentId">
+            <div class="field">
+                <label for="scoreValue">成绩 <span class="required">*</span></label>
+                <input class="input" id="scoreValue" type="number" min="0" max="100" step="0.5" required placeholder="如 88.5">
+                <span class="field-hint" id="scoreHint">支持 0.5 分精度</span>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn" type="button" data-close-score-dialog>取消</button>
+            <button class="btn btn-primary" id="scoreSaveBtn" type="submit">保存成绩</button>
+        </div>
+    </form>
+</dialog>
 
-function showAlert(msg, ok = true) {
-    const box = document.getElementById('alertBox');
-    box.className = 'alert ' + (ok ? 'alert-ok' : 'alert-error');
-    box.textContent = msg;
-    box.style.display = 'block';
-    setTimeout(() => { box.style.display = 'none'; }, 3500);
-}
-
-function esc(v) {
-    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-async function loadOptions() {
-    const [sRes, cRes] = await Promise.all([
-        fetch('/api/students?page=1&size=200'),
-        fetch('/api/courses?page=1&size=200')
-    ]);
-    const sJson = await sRes.json();
-    const cJson = await cRes.json();
-
-    const students = (sJson.data && sJson.data.records) || [];
-    const courses = (cJson.data && cJson.data.records) || [];
-
-    const sOpts = students.map(s => `<option value="${s.id}">${esc(s.studentNo)} - ${esc(s.name)}</option>`).join('');
-    document.getElementById('enrollStudent').innerHTML = sOpts || '<option value="">暂无学生</option>';
-    document.getElementById('filterStudent').innerHTML = '<option value="">全部学生</option>' + sOpts;
-
-    const cOpts = courses.map(c =>
-        `<option value="${c.id}">${esc(c.courseCode)} - ${esc(c.courseName)} (${c.enrolledCount ?? 0}/${c.capacity ?? 0})</option>`
-    ).join('');
-    document.getElementById('enrollCourse').innerHTML = cOpts || '<option value="">暂无课程</option>';
-    document.getElementById('filterCourse').innerHTML = '<option value="">全部课程</option>' + cOpts;
-}
-
-async function loadData() {
-    const sid = document.getElementById('filterStudent').value;
-    const cid = document.getElementById('filterCourse').value;
-    const params = new URLSearchParams({ page: currentPage, size: pageSize });
-    if (sid) params.set('studentId', sid);
-    if (cid) params.set('courseId', cid);
-
-    const res = await fetch('/api/enrollments?' + params.toString());
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '加载失败', false); return; }
-    const page = json.data;
-    totalPages = Math.max(1, page.pages || 1);
-    document.getElementById('pageInfo').textContent = `第 ${page.current} / ${totalPages} 页，共 ${page.total} 条`;
-
-    const tbody = document.getElementById('tbody');
-    if (!page.records || page.records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;">暂无选课记录，请在上方选择学生和课程进行选课</td></tr>';
-        return;
-    }
-    tbody.innerHTML = page.records.map(e => `
-        <tr>
-            <td>${esc(e.studentNo)}</td>
-            <td>${esc(e.studentName)}</td>
-            <td>${esc(e.courseCode)}</td>
-            <td>${esc(e.courseName)}</td>
-            <td>${esc(e.credit)}</td>
-            <td><span class="badge ${e.status === '已修' ? 'badge-ok' : ''}">${esc(e.status)}</span></td>
-            <td>${e.score != null ? esc(e.score) : '<span class="muted">未录入</span>'}</td>
-            <td>
-                <button class="btn-sm" onclick="inputScore(${e.id}, ${e.score ?? 'null'})">录入成绩</button>
-                <button class="btn-sm btn-danger" onclick="dropCourse(${e.id}, '${esc(e.studentName)}', '${esc(e.courseName)}')">退课</button>
-            </td>
-        </tr>
-    `).join('');
-}
-
-function search() { currentPage = 1; loadData(); }
-function resetFilter() {
-    document.getElementById('filterStudent').value = '';
-    document.getElementById('filterCourse').value = '';
-    currentPage = 1;
-    loadData();
-}
-function changePage(delta) {
-    const next = currentPage + delta;
-    if (next >= 1 && next <= totalPages) { currentPage = next; loadData(); }
-}
-
-async function enroll() {
-    const studentId = document.getElementById('enrollStudent').value;
-    const courseId = document.getElementById('enrollCourse').value;
-    if (!studentId || !courseId) { showAlert('请先选择学生和课程', false); return; }
-    const res = await fetch('/api/enrollments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentId: Number(studentId), courseId: Number(courseId) })
-    });
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '选课失败', false); return; }
-    showAlert('选课成功');
-    await Promise.all([loadOptions(), loadData()]);
-}
-
-async function inputScore(id, current) {
-    const val = prompt('请输入成绩（0 ~ 100）：', current == null ? '' : String(current));
-    if (val === null) return;
-    const num = Number(val.trim());
-    if (val.trim() === '' || Number.isNaN(num)) {
-        showAlert('请输入有效数字成绩', false);
-        return;
-    }
-    const res = await fetch(`/api/enrollments/${id}/score`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ score: num })
-    });
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '录入失败', false); return; }
-    showAlert('成绩已保存');
-    loadData();
-}
-
-async function dropCourse(id, studentName, courseName) {
-    if (!confirm(`确定为「${studentName}」退选《${courseName}》吗？`)) return;
-    const res = await fetch(`/api/enrollments/${id}`, { method: 'DELETE' });
-    const json = await res.json();
-    if (json.code !== 200) { showAlert(json.message || '退课失败', false); return; }
-    showAlert('退课成功');
-    await Promise.all([loadOptions(), loadData()]);
-}
-
-loadOptions().then(loadData);
-</script>
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/enrollments.js"></script>
 </body>
 </html>

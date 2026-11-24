@@ -2,48 +2,181 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="zh">
 <head th:replace="~{fragments/layout :: head('首页概览')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav('home')}"></nav>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('home')}"></aside>
 
-<div class="container">
-    <div class="card">
-        <h2 style="margin-top:0;">系统运行状态</h2>
-        <p>
-            初始化自检：
-            <span th:if="${status.data.allOk}" class="badge badge-ok">OK（H2 数据库与种子数据就绪）</span>
-            <span th:unless="${status.data.allOk}" class="badge" style="background:#ffebe9;color:#cf222e;">FAIL（详见 /init/status）</span>
-        </p>
-        <p class="muted" th:text="'数据表：' + ${status.data.tables}">数据表：...</p>
-    </div>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('首页概览')}"></header>
 
-    <div class="grid-3">
-        <div class="card">
-            <div class="muted">在校学生（sys_student）</div>
-            <div class="stat-num" th:text="${studentCount}">10</div>
-            <p class="muted">支持学号/姓名搜索、分页与增删改查。</p>
-            <a class="btn btn-primary" href="/students">进入学生管理</a>
-        </div>
-        <div class="card">
-            <div class="muted">开设课程（sys_course）</div>
-            <div class="stat-num" th:text="${courseCount}">6</div>
-            <p class="muted">支持课程代码/名称/教师搜索、容量设置。</p>
-            <a class="btn btn-primary" href="/courses">进入课程管理</a>
-        </div>
-        <div class="card">
-            <div class="muted">选课记录（sys_enrollment）</div>
-            <div class="stat-num" th:text="${enrollmentCount}">0</div>
-            <p class="muted">支持选课容量校验、退课与成绩录入。</p>
-            <a class="btn btn-primary" href="/enrollments">进入选课与成绩</a>
-        </div>
-    </div>
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Data Center</p>
+                    <h1 class="page-title">首页概览</h1>
+                    <p class="page-subtitle">学生、课程与选课成绩的实时汇总。数据来自 Spring Boot 服务层聚合接口，不需要手工刷新数据库。</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn" href="/analytics">成绩分析</a>
+                    <a class="btn" href="/init/status" target="_blank">运行自检</a>
+                    <a class="btn btn-primary" href="/enrollments">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        去选课
+                    </a>
+                </div>
+            </div>
 
-    <div class="card">
-        <h3 style="margin-top:0;">开发与调试入口</h3>
-        <ul>
-            <li><a href="/init/status">/init/status</a> —— 初始化自检（JSON）</li>
-            <li><a href="/init/meta">/init/meta</a> —— 本机 JDK / 操作系统信息（JSON）</li>
-            <li><a href="/api/students">/api/students</a> · <a href="/api/courses">/api/courses</a> · <a href="/api/enrollments">/api/enrollments</a> —— REST 接口</li>
-        </ul>
+            <div class="stat-grid">
+                <a class="stat-card is-link" href="/students" title="查看全部学生名单">
+                    <div class="stat-top">
+                        <span class="stat-label">在校学生<svg class="stat-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                        <span class="stat-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <circle cx="12" cy="8" r="3.2"/>
+                                <path d="M5 20c.8-3.5 3.3-5.4 7-5.4s6.2 1.9 7 5.4"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statStudents">--</div>
+                    <div class="stat-note">sys_student 有效记录</div>
+                </a>
+
+                <a class="stat-card is-link" href="/courses" title="查看全部课程信息">
+                    <div class="stat-top">
+                        <span class="stat-label">开设课程<svg class="stat-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                        <span class="stat-icon green">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13Z"/>
+                                <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5v-13Z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statCourses">--</div>
+                    <div class="stat-note">当前学期课程目录</div>
+                </a>
+
+                <a class="stat-card is-link" href="/enrollments" title="查看全部选课与成绩记录">
+                    <div class="stat-top">
+                        <span class="stat-label">选课记录<svg class="stat-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                        <span class="stat-icon amber">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M5 4h14v16H5z"/>
+                                <path d="M8 8h8M8 12h8M8 16h5"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statEnrollments">--</div>
+                    <div class="stat-note">已选 / 已修记录总数</div>
+                </a>
+
+                <a class="stat-card is-link" href="/analytics" title="查看成绩分析与排名">
+                    <div class="stat-top">
+                        <span class="stat-label">成绩及格率<svg class="stat-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                        <span class="stat-icon rose">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M4 19V5M4 19h16"/>
+                                <path d="m7 15 3.2-4 3 2.5L18 7"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="statPassRate">--</div>
+                    <div class="stat-note" id="statScoreNote">已录入成绩 0 条</div>
+                </a>
+            </div>
+
+            <div class="dashboard-grid">
+                <section class="card span-4">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">学生性别分布</h2>
+                            <p class="card-subtitle">按有效学生记录统计</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="donut-wrap">
+                            <div class="donut" id="genderDonut">
+                                <div class="donut-center">
+                                    <strong id="genderTotal">--</strong>
+                                    <span>学生</span>
+                                </div>
+                            </div>
+                            <div class="legend" id="genderLegend"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-4">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">年级分布</h2>
+                            <p class="card-subtitle">各年级在校人数</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-list" id="gradeChart">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-4">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">成绩分布</h2>
+                            <p class="card-subtitle">已录入成绩的区间统计</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-list" id="scoreChart">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-8">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">课程容量使用率</h2>
+                            <p class="card-subtitle">已选人数 / 课程容量，红色表示已满</p>
+                        </div>
+                        <a class="btn btn-sm" href="/courses">课程管理</a>
+                    </div>
+                    <div class="card-body">
+                        <div class="course-load-list" id="courseLoadList">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-4">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">最近选课</h2>
+                            <p class="card-subtitle">最新 6 条记录</p>
+                        </div>
+                        <a class="btn btn-sm" href="/enrollments">全部</a>
+                    </div>
+                    <div class="card-body">
+                        <div class="recent-list" id="recentList">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
     </div>
 </div>
+
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/home.js"></script>
 </body>
 </html>

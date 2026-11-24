@@ -1,5 +1,6 @@
 package edu.student.common;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -9,7 +10,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.io.IOException;
 import java.util.stream.Collectors;
 
 /**
@@ -47,6 +50,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> onBadRequest(Exception e) {
         return ResponseEntity.badRequest()
                 .body(Result.fail(400, "请求参数格式错误或缺失：" + e.getMessage()));
+    }
+
+    /**
+     * 路径不存在（打错地址、静态资源缺失）。不能落到下面的 {@link #onAny}，否则会变成 500。
+     * 这里走容器的 sendError 重新派发到 /error，浏览器拿到 templates/error/404.html，接口拿到 404 JSON。
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public void onNotFound(NoResourceFoundException e, HttpServletResponse response) throws IOException {
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
     }
 
     @ExceptionHandler(Exception.class)

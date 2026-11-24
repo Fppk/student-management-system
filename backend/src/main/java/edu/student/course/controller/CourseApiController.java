@@ -2,7 +2,9 @@ package edu.student.course.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import edu.student.common.Result;
+import edu.student.course.dto.CourseRoster;
 import edu.student.course.entity.Course;
+import edu.student.course.service.CourseRosterService;
 import edu.student.course.service.CourseService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -12,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 public class CourseApiController {
 
     private final CourseService courseService;
+    private final CourseRosterService rosterService;
 
-    public CourseApiController(CourseService courseService) {
+    public CourseApiController(CourseService courseService, CourseRosterService rosterService) {
         this.courseService = courseService;
+        this.rosterService = rosterService;
     }
 
     @GetMapping
@@ -28,6 +32,11 @@ public class CourseApiController {
     @GetMapping("/{id}")
     public Result<Course> get(@PathVariable Long id) {
         return Result.ok(courseService.getById(id));
+    }
+
+    @GetMapping("/{id}/roster")
+    public Result<CourseRoster> roster(@PathVariable Long id) {
+        return Result.ok(rosterService.get(id));
     }
 
     @PostMapping

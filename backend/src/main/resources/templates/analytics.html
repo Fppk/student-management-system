@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:replace="~{fragments/layout :: head('成绩分析')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('analytics')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('成绩分析')}"></header>
+
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Analytics</p>
+                    <h1 class="page-title">成绩分析</h1>
+                    <p class="page-subtitle">基于选课成绩的聚合分析：分数段、学生排名、课程排名和专业平均分。所有指标由 Spring Boot 服务层实时计算。</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn" href="/enrollments">成绩录入</a>
+                    <a class="btn btn-primary" href="/">返回概览</a>
+                </div>
+            </div>
+
+            <div class="stat-grid cols-3">
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">已录成绩</span>
+                        <span class="stat-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M5 4h14v16H5z"/>
+                                <path d="M8 8h8M8 12h8M8 16h5"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="analyticsScored">--</div>
+                    <div class="stat-note">score 非空的选课记录</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">平均分</span>
+                        <span class="stat-icon green">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M4 19V5M4 19h16"/>
+                                <path d="m7 15 3.2-4 3 2.5L18 7"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="analyticsAverage">--</div>
+                    <div class="stat-note">全部已录成绩的平均值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">及格率</span>
+                        <span class="stat-icon amber">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M5 12.5 9.2 17 19 7"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="stat-value" id="analyticsPassRate">--</div>
+                    <div class="stat-note">成绩 ≥ 60 的记录占比</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <section class="card span-5">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">分数段分布</h2>
+                            <p class="card-subtitle">各分数区间的人数</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-list" id="analyticsScoreChart">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-7">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">专业平均分</h2>
+                            <p class="card-subtitle">按学生专业聚合，快速看出专业差异</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-list" id="analyticsMajorChart">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-7">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">学生平均分排名</h2>
+                            <p class="card-subtitle">按已录成绩的平均分排序，最多显示 10 人</p>
+                        </div>
+                    </div>
+                    <div class="card-body" style="padding-top:0;">
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                <tr>
+                                    <th style="width:54px;">排名</th>
+                                    <th>学生</th>
+                                    <th>专业</th>
+                                    <th>平均分</th>
+                                    <th>已录课程</th>
+                                </tr>
+                                </thead>
+                                <tbody id="analyticsStudentRanks"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-5">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">课程平均分</h2>
+                            <p class="card-subtitle">按课程平均分从高到低</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="ranking-list" id="analyticsCourseRanks">
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/analytics.js"></script>
+</body>
+</html>
