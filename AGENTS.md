@@ -1,55 +1,47 @@
-# 学生管理系统（本科大作业）
+# 学生管理系统（AI 协作指南）
 
-> Purpose: 五人大作业。Spring Boot 3.2 + H2 文件库 + MyBatis-Plus + Thymeleaf，覆盖《企业级架构开发技术》前四章技能点。
+> **核心原则：提需求的人不需要懂代码、模块或 Git 规范。**
+> 用户可能只说一句大白话（如“*这里报错了*”“*加个按专业筛选*”）或发一张截图。**由 AI 自己根据下表定位文件、完成修改、跑通测试并提 PR。**
 
-## 给所有同学 & AI Agent 的黄金 4 步
+## 一、AI 执行四步（所有修改通用）
 
-1. **同步与自检**：`git pull --rebase`，然后在 `backend/` 下运行 `./mvnw -B -ntp test`（Windows 用 `mvnw.cmd -B -ntp test`）。
-2. **开分支开发**：不要直接改 `main`。建分支 `git checkout -b feat/<模块>-<简述>`（例如 `feat/system-login`）。
-3. **只改自己模块的文件（垂直隔离）**：每个功能按业务模块垂直开发，尽量不改其他模块与公共契约文件。
-4. **提交与合并**：改完运行 `./mvnw -B -ntp validate` 与 `test`，确认通过后推分支提 PR（PR 标题按 `<type>(<scope>): <subject>` 格式），CI 全绿自动合并。
+1. **同步并开分支**（禁止直接改 `main`）：
+   ```bash
+   git pull --rebase
+   git checkout -b feat/short-desc
+   ```
+2. **定位文件并修改**：按下面“页面与模块路由表”找到对应前后端文件。**改后端时，如果需要同步改页面/JS/接口，可在同一个分支、同一个 PR 内一并完成。**
+3. **本地自检（必须全绿）**：
+   - Linux / macOS：`cd backend && ./mvnw -B -ntp clean verify`
+   - Windows：`cd backend && mvnw.cmd -B -ntp clean verify`
+4. **提交并提 PR**：用清晰的提交信息（如 `feat: 新增按专业筛选学生`），推分支并提 PR，CI 全绿后自动合并。
 
-## 启动与演示地址
+---
 
-- 启动命令（在 `backend/` 目录下）：
-  - Windows：`mvnw.cmd spring-boot:run`
-  - Linux / macOS：`./mvnw spring-boot:run`
-- 演示页面：
-  - 首页概览：http://localhost:8080/
-  - 学生管理：http://localhost:8080/students
-  - 课程管理：http://localhost:8080/courses
-  - 选课与成绩：http://localhost:8080/enrollments
-  - 自检接口：http://localhost:8080/init/status
-  - H2 控制台：http://localhost:8080/h2-console（dev 环境，JDBC URL `jdbc:h2:file:./db/students;...`，用户 `sa`，密码空）
+## 二、页面 / URL 到代码文件路由表（截图/报错按图索骥）
 
-## 模块垂直边界（避免多人冲突）
+当用户只描述页面现象或发截图时，直接按页面路径定位文件：
 
-不按 DAO / Service / Controller 水平分工，而是**按业务垂直分包**，每个模块自己管好自己的后端与页面：
-
-| 模块 | 后端包路径 | 前端模板 | 当前状态 |
+| 页面 / 功能 | 浏览器 URL | 后端入口（Controller / Service） | 前端模板与脚本 |
 | --- | --- | --- | --- |
-| `init` | `edu.student.init` | `templates/home.html` | ✅ 首页与初始化就绪 |
-| `student` | `edu.student.student` | `templates/students.html` | ✅ 分页/搜索/增删改查完成 |
-| `course` | `edu.student.course` | `templates/courses.html` | ✅ 分页/搜索/增删改查完成 |
-| `enrollment` | `edu.student.enrollment` | `templates/enrollments.html` | ✅ 选课/容量校验/退课/成绩录入完成 |
-| `system` | `edu.student.system` | 待建（如 `login.html`） | ⏳ 待扩展（登录认证、用户管理） |
+| 首页概览 & 看板 | `/` | `edu.student.init.HomeController`<br>`edu.student.web.controller.DashboardApiController` | `templates/home.html`<br>`static/js/pages/home.js` |
+| 学生管理 & 成绩单 | `/students` | `edu.student.student.controller.*`<br>`edu.student.student.service.*` | `templates/students.html`<br>`static/js/pages/students.js` |
+| 课程管理 & 名单 | `/courses` | `edu.student.course.controller.*`<br>`edu.student.course.service.*` | `templates/courses.html`<br>`static/js/pages/courses.js` |
+| 选课与成绩录入 | `/enrollments` | `edu.student.enrollment.controller.*`<br>`edu.student.enrollment.service.*` | `templates/enrollments.html`<br>`static/js/pages/enrollments.js` |
+| 成绩分析 | `/analytics` | `edu.student.web.controller.Analytics*`<br>`edu.student.web.service.AnalyticsService` | `templates/analytics.html`<br>`static/js/pages/analytics.js` |
+| 公共样式 / 导航 / 工具 | 全局 | `edu.student.common.*`（`Result` / `GlobalExceptionHandler` / `BizException`） | `templates/fragments/layout.html`<br>`static/css/app.css`、`static/js/api.js`、`ui.js` |
+| 错误页 | 404 / 500 | `edu.student.common.GlobalExceptionHandler` | `templates/error/404.html`、`500.html` |
+| 系统登录 / 用户（待建） | `/login` 等 | `edu.student.system.*`（目前为空） | 待新建 |
 
-### 公共契约文件（可改，但请尽量保持稳定）
+> 文件根目录缩写：`backend/src/main/java/` 与 `backend/src/main/resources/`。
 
-- `backend/pom.xml`、`backend/src/main/resources/application*.yml`
-- `backend/src/main/resources/schema.sql`、`data.sql`
-- `backend/src/main/java/edu/student/common/**`（`Result<T>`、`GlobalExceptionHandler`、`BizException`、`MybatisPlusConfig`）
-- `backend/src/main/resources/templates/fragments/layout.html`（公共导航与样式）
-- `docs/02-接口契约.md`、`AGENTS.md`
+---
 
-## 技术定案
+## 三、不可破坏的底线（高危操作必读）
 
-- Java **17**（需完整 JDK，确保 `javac -version` 可用），Spring Boot **3.2.0**，MyBatis-Plus **3.5.18**，H2 **2.2.224**，Thymeleaf。**不用 Lombok**。
-- 数据源：H2 文件库 `backend/db/students`（`MODE=MySQL`），**不引入 MySQL、Druid、JPA**；测试统一使用 `jdbc:h2:mem:...` 内存库。
-- 响应包装：所有 REST 接口返回 `Result<T>`；业务异常直接抛 `BizException`，由 `GlobalExceptionHandler` 统一处理。
-
-## Change rules
-
-- May change: 任何业务模块代码与页面，走 PR 且 CI 绿即可合并。
-- Do not change: 不要直接 push `main`；不要提交 `backend/db/`、`target/`、`*.log`、`*.png`、`.env`。
-- Commit 格式见 `docs/commit规范.md`；合并流程见 `docs/零审查流程.md`。
+1. **技术栈固定**：Java **17**（确保 `javac -version` 可用）、Spring Boot **3.2.0**、MyBatis-Plus **3.5.18**、H2 **2.2.224**、Thymeleaf。**禁止引入 Lombok、MySQL、Druid、JPA**。
+2. **禁止提交的文件**：`backend/db/`、`target/`、`*.log`、`*.mv.db`、`*.lock.db`、`.env`、临时调试截图。
+3. **禁止在 Java 里写建表/改表 SQL**：表结构统一放在 `backend/src/main/resources/schema.sql`；测试统一用 `jdbc:h2:mem:...` 内存库，不碰本地文件库。
+4. **修改 `schema.sql` 时**：必须保证 `SmokeTest`、`ModuleCrudTest`、`ApiV1Test` 全部通过。
+5. **新增登录/鉴权（`system` 模块）时**：不得直接拦截导致已有集成测试（`MockMvc`）或现有页面 `api.js` 全盘 401/403 失败；若加拦截器，必须同步处理好测试放行或登录态兼容，确保 `./mvnw clean verify` 全绿。
+6. **响应格式统一**：所有 `/api/**` REST 接口统一返回 `Result<T>`；业务校验失败直接抛 `BizException(code, message)`，不要在 Controller 里手写 `try/catch`。
