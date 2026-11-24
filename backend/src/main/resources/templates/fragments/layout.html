@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' - 学生管理系统'">学生管理系统</title>
+    <style>
+        :root {
+            --bg: #f6f8fa;
+            --card: #ffffff;
+            --border: #d0d7de;
+            --primary: #0969da;
+            --primary-hover: #0550ae;
+            --danger: #cf222e;
+            --danger-hover: #a40e26;
+            --success: #1a7f37;
+            --text: #1f2328;
+            --muted: #656d76;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            line-height: 1.5;
+        }
+        .navbar {
+            background: #24292f;
+            color: #fff;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 54px;
+        }
+        .navbar .brand {
+            font-weight: 700;
+            font-size: 16px;
+            color: #fff;
+            text-decoration: none;
+            margin-right: 12px;
+        }
+        .navbar a.nav-link {
+            color: #c9d1d9;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .navbar a.nav-link:hover, .navbar a.nav-link.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .container {
+            max-width: 1080px;
+            margin: 24px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .toolbar-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        input, select {
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            background: #fff;
+        }
+        button, .btn {
+            display: inline-block;
+            padding: 7px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #f6f8fa;
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        button:hover, .btn:hover { background: #eaeef2; }
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger {
+            background: #fff;
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border-bottom: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        th { background: #f6f8fa; font-weight: 600; color: var(--muted); }
+        tr:hover td { background: #f9fbfd; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            background: #ddf4ff;
+            color: #0969da;
+        }
+        .badge-ok { background: #dafbe1; color: var(--success); }
+        .alert {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+        }
+        .alert-error { background: #ffebe9; border: 1px solid #ff8182; color: var(--danger); }
+        .alert-ok { background: #dafbe1; border: 1px solid #4ac26b; color: var(--success); }
+        .pagination {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal {
+            background: #fff;
+            border-radius: 8px;
+            width: 440px;
+            max-width: 92vw;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        .modal h3 { margin-top: 0; font-size: 18px; }
+        .form-row { margin-bottom: 12px; }
+        .form-row label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+        .form-row input, .form-row select { width: 100%; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .stat-num { font-size: 28px; font-weight: 700; color: var(--primary); margin: 4px 0; }
+        .muted { color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+<nav class="navbar" th:fragment="nav(active)">
+    <a class="brand" href="/">学生管理系统</a>
+    <a class="nav-link" th:classappend="${active == 'home'} ? ' active' : ''" href="/">首页概览</a>
+    <a class="nav-link" th:classappend="${active == 'students'} ? ' active' : ''" href="/students">学生管理</a>
+    <a class="nav-link" th:classappend="${active == 'courses'} ? ' active' : ''" href="/courses">课程管理</a>
+    <a class="nav-link" th:classappend="${active == 'enrollments'} ? ' active' : ''" href="/enrollments">选课与成绩</a>
+    <a class="nav-link" href="/h2-console" target="_blank">H2 控制台</a>
+</nav>
+</body>
+</html>
