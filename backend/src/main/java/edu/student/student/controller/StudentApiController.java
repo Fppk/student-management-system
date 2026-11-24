@@ -2,8 +2,10 @@ package edu.student.student.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import edu.student.common.Result;
+import edu.student.student.dto.StudentTranscript;
 import edu.student.student.entity.Student;
 import edu.student.student.service.StudentService;
+import edu.student.student.service.StudentTranscriptService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 public class StudentApiController {
 
     private final StudentService studentService;
+    private final StudentTranscriptService transcriptService;
 
-    public StudentApiController(StudentService studentService) {
+    public StudentApiController(StudentService studentService, StudentTranscriptService transcriptService) {
         this.studentService = studentService;
+        this.transcriptService = transcriptService;
     }
 
     @GetMapping
@@ -28,6 +32,11 @@ public class StudentApiController {
     @GetMapping("/{id}")
     public Result<Student> get(@PathVariable Long id) {
         return Result.ok(studentService.getById(id));
+    }
+
+    @GetMapping("/{id}/transcript")
+    public Result<StudentTranscript> transcript(@PathVariable Long id) {
+        return Result.ok(transcriptService.get(id));
     }
 
     @PostMapping

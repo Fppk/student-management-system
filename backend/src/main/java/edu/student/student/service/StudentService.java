@@ -6,16 +6,20 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import edu.student.common.BizException;
 import edu.student.student.entity.Student;
 import edu.student.student.mapper.StudentMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
 public class StudentService {
 
     private final StudentMapper studentMapper;
+    private final JdbcTemplate jdbc;
 
-    public StudentService(StudentMapper studentMapper) {
+    public StudentService(StudentMapper studentMapper, JdbcTemplate jdbc) {
         this.studentMapper = studentMapper;
+        this.jdbc = jdbc;
     }
 
     public IPage<Student> page(int page, int size, String keyword) {
@@ -75,8 +79,15 @@ public class StudentService {
         return studentMapper.selectById(id);
     }
 
+    @Transactional
     public void delete(Long id) {
         getById(id);
+        Long enrolled = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_enrollment WHERE student_id = ? AND deleted = 0",
+                Long.class, id);
+        if (enrolled != null && enrolled > 0) {
+            throw new BizException(400, "该学生还有 " + enrolled + " 条选课记录，请先退课后再删除");
+        }
         studentMapper.deleteById(id);
     }
 }
