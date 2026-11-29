@@ -42,3 +42,15 @@ AiGuard 是纯 Java 程序（`backend/tools/AiGuard.java`），检查二进制�
 - 仓库没有角色分工，所有人权限相同：**走 PR、CI 全绿自动合并**，见 `AGENTS.md` 与 `docs/零审查流程.md`。
 - Commit 格式见 `docs/commit规范.md`；接口先写进 `docs/02-接口契约.md` 再实现。
 - AI 工具读 `AGENTS.md`（`CLAUDE.md` 指向它）。
+
+## 六、用 Docker 运行（可选）
+
+不想安装 JDK / Maven 时，在仓库根目录执行：
+
+```bash
+docker compose up --build
+```
+
+浏览器打开 **http://localhost:8080/init/status**，看到 `initState: OK` 即启动成功；停止执行 `docker compose down`。
+
+镜像采用多阶段构建：先在临时镜像里用 Maven 编译后端，再把 jar 放进轻量 JRE 镜像。H2 数据文件挂载到宿主机 `./db/`，重建容器不会丢数据。
