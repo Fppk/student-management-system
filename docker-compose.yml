@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      # H2 数据文件挂到宿主机，重建容器不丢数据
+      - ./db:/app/backend/db
+    environment:
+      SPRING_PROFILES_ACTIVE: dev

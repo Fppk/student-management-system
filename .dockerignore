@@ -1,0 +1,11 @@
+.git
+.github
+backend/db
+backend/target
+**/*.mv.db
+**/*.trace.db
+**/*.lock.db
+docs
+README.md
+.env
+*.log
