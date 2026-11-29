@@ -29,6 +29,7 @@
 | 课程管理 & 名单 | `/courses` | `edu.student.course.controller.*`<br>`edu.student.course.service.*` | `templates/courses.html`<br>`static/js/pages/courses.js` |
 | 选课与成绩录入 | `/enrollments` | `edu.student.enrollment.controller.*`<br>`edu.student.enrollment.service.*` | `templates/enrollments.html`<br>`static/js/pages/enrollments.js` |
 | 成绩分析 | `/analytics` | `edu.student.web.controller.Analytics*`<br>`edu.student.web.service.AnalyticsService` | `templates/analytics.html`<br>`static/js/pages/analytics.js` |
+| 学业预警 | `/warnings` | `edu.student.web.controller.Warning*`<br>`edu.student.web.service.WarningService` | `templates/warnings.html`<br>`static/js/pages/warnings.js` |
 | 公共样式 / 导航 / 工具 | 全局 | `edu.student.common.*`（`Result` / `GlobalExceptionHandler` / `BizException`） | `templates/fragments/layout.html`<br>`static/css/app.css`、`static/js/api.js`、`ui.js` |
 | 错误页 | 404 / 500 | `edu.student.common.GlobalExceptionHandler` | `templates/error/404.html`、`500.html` |
 | 系统登录 / 用户（待建） | `/login` 等 | `edu.student.system.*`（目前为空） | 待新建 |
