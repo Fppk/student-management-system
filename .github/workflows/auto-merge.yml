@@ -19,17 +19,20 @@ jobs:
       - name: 找到 CI 对应的 PR，检查后 squash merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
           if [ -z "$pr" ]; then echo "未找到对应 PR，跳过"; exit 0; fi
+          state=$(gh pr view "$pr" -R "$REPO" --json state --jq '.state')
+          if [ "$state" != "OPEN" ]; then echo "PR #$pr 当前状态为 $state，跳过"; exit 0; fi
           echo "PR #$pr"
-          gh pr checks "$pr" --json state,bucket --jq '.[] | "\(.bucket) \(.state)"' || true
-          bad=$(gh pr checks "$pr" --json bucket --jq '.[].bucket' | grep -vE '^(pass|skipping|neutral)$' || true)
+          gh pr checks "$pr" -R "$REPO" --json state,bucket --jq '.[] | "\(.bucket) \(.state)"' || true
+          bad=$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '.[].bucket' | grep -vE '^(pass|skipping|neutral)$' || true)
           if [ -n "$bad" ]; then
             echo "::notice::PR #$pr 仍有未通过检查：$bad，不合并"
             exit 0
           fi
-          gh pr merge "$pr" --squash --delete-branch
+          gh pr merge "$pr" -R "$REPO" --squash --delete-branch
