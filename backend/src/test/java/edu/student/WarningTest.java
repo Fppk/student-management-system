@@ -39,6 +39,7 @@ class WarningTest {
 
     @BeforeEach
     void seedScores() {
+        jdbc.update("DELETE FROM sys_enrollment");
         // 张三：挂 2 门 + 过 1 门 → 默认阈值下预警
         jdbc.update("INSERT INTO sys_enrollment(student_id, course_id, score, status) VALUES (1, 1, 55, '已修')");
         jdbc.update("INSERT INTO sys_enrollment(student_id, course_id, score, status) VALUES (1, 2, 45, '已修')");

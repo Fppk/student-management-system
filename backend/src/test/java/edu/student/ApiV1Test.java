@@ -40,7 +40,7 @@ class ApiV1Test {
 
     @BeforeEach
     void prepareEnrollment() {
-        jdbc.update("DELETE FROM sys_enrollment WHERE student_id = 1 AND course_id = 1");
+        jdbc.update("DELETE FROM sys_enrollment");
         jdbc.update("INSERT INTO sys_enrollment(student_id, course_id, score, status) VALUES (1, 1, 88.5, '已修')");
     }
 

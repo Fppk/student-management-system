@@ -79,6 +79,14 @@ class ModuleCrudTest {
 
         studentService.delete(created.getId());
         assertThrows(BizException.class, () -> studentService.getById(created.getId()));
+
+        // 删除后可重新创建同一学号（无幽灵冲突）
+        Student recreated = new Student();
+        recreated.setStudentNo("2026990001");
+        recreated.setName("复用学号同学");
+        Student again = studentService.create(recreated);
+        assertNotNull(again.getId());
+        studentService.delete(again.getId());
     }
 
     @Test
@@ -99,9 +107,9 @@ class ModuleCrudTest {
         // 超容量应抛 BizException
         assertThrows(BizException.class, () -> enrollmentService.enroll(s2, savedCourse.getId()));
 
-        // 成绩校验
+        // 成绩校验（支持两位小数）
         assertThrows(BizException.class, () -> enrollmentService.updateScore(e1.getId(), new BigDecimal("101")));
-        enrollmentService.updateScore(e1.getId(), new BigDecimal("95.5"));
+        enrollmentService.updateScore(e1.getId(), new BigDecimal("88.25"));
 
         // 退课后允许同一学生重选，不撞唯一约束
         enrollmentService.drop(e1.getId());
@@ -110,5 +118,14 @@ class ModuleCrudTest {
 
         enrollmentService.drop(e1Again.getId());
         courseService.delete(savedCourse.getId());
+
+        // 删除课程后可复用同一课程代码
+        Course cAgain = new Course();
+        cAgain.setCourseCode("TEST901");
+        cAgain.setCourseName("复用代码课");
+        cAgain.setCapacity(10);
+        Course savedAgain = courseService.create(cAgain);
+        assertNotNull(savedAgain.getId());
+        courseService.delete(savedAgain.getId());
     }
 }

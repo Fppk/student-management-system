@@ -30,6 +30,7 @@ class SmokeTest {
         assertEquals(10, count("sys_student"), "学生表应有 10 条种子");
         assertEquals(6, count("sys_course"), "课程表应有 6 条种子");
         assertEquals(3, count("sys_user"), "用户表应有 3 条种子");
+        assertTrue(count("sys_enrollment") >= 10, "选课表应有演示种子");
     }
 
     @Test
