@@ -59,6 +59,13 @@ class ModuleCrudTest {
         var sSearch = studentService.page(1, 10, "张三");
         assertEquals(1, sSearch.getTotal());
 
+        var majors = studentService.listMajors();
+        assertFalse(majors.isEmpty());
+        String firstMajor = majors.get(0);
+        var byMajor = studentService.page(1, 20, null, firstMajor);
+        assertTrue(byMajor.getTotal() >= 1);
+        assertTrue(byMajor.getRecords().stream().allMatch(s -> firstMajor.equals(s.getMajor())));
+
         var cPage = courseService.page(1, 3, null);
         assertEquals(3, cPage.getRecords().size());
         assertTrue(cPage.getTotal() >= 6);
@@ -127,5 +134,15 @@ class ModuleCrudTest {
         Course savedAgain = courseService.create(cAgain);
         assertNotNull(savedAgain.getId());
         courseService.delete(savedAgain.getId());
+    }
+
+    @Test
+    void studentMajorFilterApiWorks() throws Exception {
+        mockMvc.perform(get("/api/students/majors"))
+                .andExpect(status().isOk());
+
+        String firstMajor = studentService.listMajors().get(0);
+        mockMvc.perform(get("/api/students").param("major", firstMajor))
+                .andExpect(status().isOk());
     }
 }

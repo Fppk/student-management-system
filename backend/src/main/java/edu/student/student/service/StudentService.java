@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
+
 @Service
 public class StudentService {
 
@@ -23,13 +25,32 @@ public class StudentService {
     }
 
     public IPage<Student> page(int page, int size, String keyword) {
+        return page(page, size, keyword, null);
+    }
+
+    /**
+     * 分页查询学生列表，支持按学号/姓名关键字模糊搜索与按专业精确筛选。
+     */
+    public IPage<Student> page(int page, int size, String keyword, String major) {
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             String kw = keyword.trim();
             wrapper.and(w -> w.like(Student::getStudentNo, kw).or().like(Student::getName, kw));
         }
+        if (StringUtils.hasText(major)) {
+            wrapper.eq(Student::getMajor, major.trim());
+        }
         wrapper.orderByAsc(Student::getId);
         return studentMapper.selectPage(new Page<>(page, size), wrapper);
+    }
+
+    /**
+     * 查询所有已录入的非空专业名称列表（去重并排序）。
+     */
+    public List<String> listMajors() {
+        return jdbc.queryForList(
+                "SELECT DISTINCT TRIM(major) AS major FROM sys_student WHERE deleted = 0 AND major IS NOT NULL AND TRIM(major) <> '' ORDER BY major",
+                String.class);
     }
 
     public Student getById(Long id) {

@@ -30,8 +30,11 @@
                     <div class="toolbar">
                         <div class="toolbar-group">
                             <div class="field" style="gap:0;">
-                                <input class="input" id="studentKeyword" type="search" placeholder="搜索学号或姓名..." style="width:260px;">
+                                <input class="input" id="studentKeyword" type="search" placeholder="搜索学号或姓名..." style="width:240px;">
                             </div>
+                            <select class="select" id="studentMajorFilter" aria-label="按专业筛选">
+                                <option value="">全部专业</option>
+                            </select>
                             <button class="btn" id="studentSearchBtn" type="button">搜索</button>
                             <button class="btn btn-ghost" id="studentResetBtn" type="button">重置</button>
                         </div>
