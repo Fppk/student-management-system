@@ -300,10 +300,18 @@ svg {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 10px 5px 5px;
+    padding: 5px 12px 5px 5px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: #fff;
+    color: var(--text);
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.user-chip:hover {
+    border-color: #bfdbfe;
+    background: #f8fbff;
+    color: var(--text);
 }
 
 .avatar {
@@ -376,6 +384,7 @@ svg {
     gap: 9px;
     flex-wrap: wrap;
     justify-content: flex-end;
+    flex-shrink: 0;
 }
 
 /* ---------- Buttons ---------- */
@@ -637,6 +646,11 @@ svg {
     gap: 16px;
 }
 
+.dashboard-grid > *,
+.stat-grid > * {
+    min-width: 0;
+}
+
 .span-4 {
     grid-column: span 4;
 }
@@ -819,10 +833,22 @@ textarea:focus {
 
 .data-table th,
 .data-table td {
-    padding: 12px 14px;
+    padding: 11px 12px;
     text-align: left;
     border-bottom: 1px solid #edf1f6;
     white-space: nowrap;
+}
+
+.data-table td.wrap-cell {
+    white-space: normal;
+    min-width: 210px;
+}
+
+.row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
 }
 
 .data-table th {
@@ -1081,9 +1107,9 @@ textarea:focus {
 
 .course-load-item {
     display: grid;
-    grid-template-columns: minmax(160px, 1.3fr) minmax(120px, 1fr) 60px;
+    grid-template-columns: minmax(120px, 1.3fr) minmax(90px, 1fr) 52px;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
 }
 
 .course-load-name strong {

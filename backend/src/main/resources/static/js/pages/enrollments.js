@@ -7,8 +7,8 @@
 
     async function loadOptions() {
         const [studentPage, coursePage] = await Promise.all([
-            apiGet('/api/students?page=1&size=500'),
-            apiGet('/api/courses?page=1&size=500')
+            apiGet('/api/students?page=1&size=1000'),
+            apiGet('/api/courses?page=1&size=1000')
         ]);
         const students = studentPage.records || [];
         const courses = coursePage.records || [];
@@ -49,8 +49,13 @@
             const page = await apiGet(`/api/enrollments?${params}`);
             state.total = Number(page.total || 0);
             state.pages = Math.max(1, Number(page.pages || 1));
+            const records = page.records || [];
+            if (!records.length && state.page > 1 && state.total > 0) {
+                state.page = state.pages;
+                return loadData();
+            }
             state.page = Math.min(state.page, state.pages);
-            renderRows(page.records || []);
+            renderRows(records);
             document.getElementById('enrollmentPageInfo').textContent =
                 `共 ${formatNumber(state.total)} 条记录 · 第 ${state.page} / ${state.pages} 页`;
             renderPager(document.getElementById('enrollmentPager'), state.page, state.pages, pageNo => {
@@ -85,7 +90,7 @@
                 <td>${scoreBadge(item.score)}</td>
                 <td class="muted text-sm">${formatDateTime(item.enrollTime)}</td>
                 <td>
-                    <div class="toolbar-group">
+                    <div class="row-actions">
                         <button class="btn btn-sm" type="button" data-action="score" data-id="${item.id}">录入成绩</button>
                         <button class="btn btn-sm btn-danger" type="button" data-action="drop" data-id="${item.id}">退课</button>
                     </div>
@@ -206,7 +211,21 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const initStudentId = urlParams.get('studentId') || '';
+            const initCourseId = urlParams.get('courseId') || '';
+
             await loadOptions();
+            if (initStudentId) {
+                state.studentId = initStudentId;
+                document.getElementById('filterStudent').value = initStudentId;
+                document.getElementById('enrollStudent').value = initStudentId;
+            }
+            if (initCourseId) {
+                state.courseId = initCourseId;
+                document.getElementById('filterCourse').value = initCourseId;
+                document.getElementById('enrollCourse').value = initCourseId;
+            }
             await loadData();
         } catch (error) {
             showToast(error.message, 'error');

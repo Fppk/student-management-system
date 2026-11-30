@@ -17,8 +17,13 @@
             const page = await apiGet(`/api/courses?${params}`);
             state.total = Number(page.total || 0);
             state.pages = Math.max(1, Number(page.pages || 1));
+            const records = page.records || [];
+            if (!records.length && state.page > 1 && state.total > 0) {
+                state.page = state.pages;
+                return load();
+            }
             state.page = Math.min(state.page, state.pages);
-            renderRows(page.records || []);
+            renderRows(records);
             document.getElementById('coursePageInfo').textContent =
                 `共 ${formatNumber(state.total)} 门课程 · 第 ${state.page} / ${state.pages} 页`;
             renderPager(document.getElementById('coursePager'), state.page, state.pages, pageNo => {
@@ -62,7 +67,7 @@
                     </td>
                     <td>${escapeHtml(item.semester || '-')}</td>
                     <td>
-                        <div class="toolbar-group">
+                        <div class="row-actions">
                             <button class="btn btn-sm" type="button" data-action="detail" data-id="${item.id}">名单</button>
                             <button class="btn btn-sm" type="button" data-action="edit" data-id="${item.id}">编辑</button>
                             <button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${item.id}">删除</button>
@@ -102,7 +107,10 @@
                 </div>
                 <div class="progress-meta"><span>容量使用</span><span>${enrolled} / ${capacity}</span></div>
                 <div class="progress" style="margin-bottom:18px;"><div class="progress-bar ${percent >= 100 ? 'full' : percent >= 80 ? 'warn' : ''}" style="width:${percent}%"></div></div>
-                <div class="section-title">选课学生 <span>${(data.students || []).length} 人</span></div>
+                <div class="section-title">
+                    <span>选课学生（${(data.students || []).length} 人）</span>
+                    <a class="btn btn-primary btn-sm" href="/enrollments?courseId=${data.id}">管理选课 / 录分</a>
+                </div>
                 ${renderRoster(data.students || [])}
             `;
         } catch (error) {

@@ -36,6 +36,7 @@ public class WarningService {
                        AVG(e.score)  AS avg_score
                 FROM sys_student s
                 JOIN sys_enrollment e ON e.student_id = s.id AND e.deleted = 0
+                JOIN sys_course c ON c.id = e.course_id AND c.deleted = 0
                 WHERE s.deleted = 0
                 GROUP BY s.id, s.student_no, s.name, s.major, s.grade
                 HAVING SUM(CASE WHEN e.score < 60 THEN 1 ELSE 0 END) >= ?
@@ -64,14 +65,16 @@ public class WarningService {
         if (students.isEmpty()) {
             return;
         }
+        String placeholders = students.stream().map(s -> "?").collect(java.util.stream.Collectors.joining(","));
+        Object[] args = students.stream().map(WarningOverview.WarningStudent::studentId).toArray();
         String sql = """
                 SELECT e.student_id, c.id AS course_id, c.course_code, c.course_name, e.score
                 FROM sys_enrollment e
                 JOIN sys_course c ON c.id = e.course_id
-                JOIN sys_student s ON s.id = e.student_id
-                WHERE e.deleted = 0 AND c.deleted = 0 AND s.deleted = 0 AND e.score < 60
+                WHERE e.deleted = 0 AND c.deleted = 0 AND e.score < 60
+                  AND e.student_id IN (%s)
                 ORDER BY e.score
-                """;
+                """.formatted(placeholders);
         Map<Long, List<WarningOverview.FailedCourse>> failedMap = new HashMap<>();
         jdbc.query(sql, rs -> {
             failedMap.computeIfAbsent(rs.getLong("student_id"), k -> new ArrayList<>())
@@ -81,7 +84,7 @@ public class WarningService {
                             rs.getString("course_name"),
                             rs.getBigDecimal("score")
                     ));
-        });
+        }, args);
 
         List<WarningOverview.WarningStudent> filled = new ArrayList<>(students.size());
         for (WarningOverview.WarningStudent student : students) {

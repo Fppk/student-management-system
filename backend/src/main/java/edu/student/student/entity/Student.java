@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
@@ -17,6 +18,7 @@ public class Student {
 
     @NotBlank(message = "学号不能为空")
     @Size(max = 20, message = "学号长度不能超过 20")
+    @Pattern(regexp = "^[0-9A-Za-z_-]{4,20}$", message = "学号需为 4-20 位字母、数字、下划线或短横线")
     private String studentNo;
 
     @NotBlank(message = "姓名不能为空")
@@ -26,6 +28,8 @@ public class Student {
     private String gender;
     private String grade;
     private String major;
+
+    @Pattern(regexp = "^$|^1[3-9][0-9]{9}$", message = "联系电话需为 11 位有效手机号")
     private String phone;
     private LocalDateTime createTime;
 

@@ -26,8 +26,21 @@ MERGE INTO sys_course (course_code, course_name, credit, teacher, capacity, seme
  ('CS301', '软件工程',           2.0, '钱老师', 90, '2026-2027-1'),
  ('CS401', '人工智能导论',       2.0, '孙老师', 50, '2026-2027-1');
 
--- 系统用户（演示账号，密码为 BCrypt 占位，由 system 模块登录逻辑负责比对）
-MERGE INTO sys_user (username, password, role) KEY (username) VALUES
- ('admin',   'admin123', 'ROLE_ADMIN'),
- ('teacher', 'teacher123', 'ROLE_TEACHER'),
- ('2024002201', 'student123', 'ROLE_STUDENT');
+-- 系统用户（演示账号，支持明文演示或 $sha256$ 摘要，由 system 模块登录逻辑校验）
+MERGE INTO sys_user (username, password, role, student_id) KEY (username) VALUES
+ ('admin',      'admin123',   'ROLE_ADMIN',   NULL),
+ ('teacher',    'teacher123', 'ROLE_TEACHER', NULL),
+ ('2024002201', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002201'));
+
+-- 选课与成绩演示数据（10 条：覆盖高分、及格、未录成绩及触发学业预警案例）
+MERGE INTO sys_enrollment (student_id, course_id, score, status) KEY (student_id, course_id) VALUES
+ ((SELECT id FROM sys_student WHERE student_no = '2024002201'), (SELECT id FROM sys_course WHERE course_code = 'CS101'), 92.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002201'), (SELECT id FROM sys_course WHERE course_code = 'CS102'), 86.5, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002201'), (SELECT id FROM sys_course WHERE course_code = 'CS201'), NULL, '已选'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002202'), (SELECT id FROM sys_course WHERE course_code = 'CS101'), 95.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002202'), (SELECT id FROM sys_course WHERE course_code = 'CS202'), 88.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002203'), (SELECT id FROM sys_course WHERE course_code = 'CS102'), 52.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002203'), (SELECT id FROM sys_course WHERE course_code = 'CS201'), 45.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002203'), (SELECT id FROM sys_course WHERE course_code = 'CS301'), 74.0, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002204'), (SELECT id FROM sys_course WHERE course_code = 'CS301'), 81.5, '已修'),
+ ((SELECT id FROM sys_student WHERE student_no = '2024002204'), (SELECT id FROM sys_course WHERE course_code = 'CS401'), 58.0, '已修');

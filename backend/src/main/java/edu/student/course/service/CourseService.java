@@ -118,7 +118,7 @@ public class CourseService {
         if (enrolled > 0) {
             throw new BizException(400, "该课程还有 " + enrolled + " 条选课记录，请先处理选课后再删除");
         }
-        courseMapper.deleteById(id);
+        courseMapper.hardDeleteById(id);
     }
 
     private long countEnrollments(Long courseId) {

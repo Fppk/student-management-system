@@ -77,7 +77,14 @@
     </div>
 
     <div class="nav-group">
-        <div class="nav-label">开发工具</div>
+        <div class="nav-label">系统与工具</div>
+        <a class="nav-link" th:classappend="${active == 'users'} ? ' active' : ''" href="/users">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z"/>
+                <path d="M4.5 20c.8-3.3 3.4-5 7.5-5s6.7 1.7 7.5 5"/>
+            </svg>
+            系统账号
+        </a>
         <a class="nav-link" href="/init/status" target="_blank">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 12h4l2-5 4 10 2-5h4"/>
@@ -120,13 +127,19 @@
                 <path d="M4 12h4l2-5 4 10 2-5h4"/>
             </svg>
         </a>
-        <div class="user-chip">
-            <div class="avatar">A</div>
+        <a class="user-chip" id="userChip" href="/login" title="点击登录或切换演示账号">
+            <div class="avatar" id="userAvatar">演</div>
             <div class="user-meta">
-                <strong>管理员</strong>
-                <span>本地演示模式</span>
+                <strong id="userDisplayName">演示模式</strong>
+                <span id="userRoleText">点击登录账号</span>
             </div>
-        </div>
+        </a>
+        <button class="icon-btn" id="logoutBtn" type="button" title="退出登录" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <path d="M16 17l5-5-5-5M21 12H9"/>
+            </svg>
+        </button>
     </div>
 </header>
 

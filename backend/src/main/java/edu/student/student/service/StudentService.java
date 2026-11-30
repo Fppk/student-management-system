@@ -88,6 +88,6 @@ public class StudentService {
         if (enrolled != null && enrolled > 0) {
             throw new BizException(400, "该学生还有 " + enrolled + " 条选课记录，请先退课后再删除");
         }
-        studentMapper.deleteById(id);
+        studentMapper.hardDeleteById(id);
     }
 }

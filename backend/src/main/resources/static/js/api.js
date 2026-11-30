@@ -2,9 +2,11 @@
  * 轻量 API 客户端：统一处理 Result<T>、HTTP 错误和 JSON 解析。
  */
 async function apiRequest(url, options = {}) {
+    const token = localStorage.getItem('sms_token');
     const headers = {
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {})
     };
 
@@ -80,10 +82,16 @@ function initials(name) {
     return text ? text.slice(0, 1).toUpperCase() : '?';
 }
 
+function formatScoreValue(n) {
+    const scaled = n * 10;
+    return Math.abs(scaled - Math.round(scaled)) > 1e-6 ? formatNumber(n, 2) : formatNumber(n, 1);
+}
+
 function scoreBadge(score) {
     if (score == null) return '<span class="badge badge-slate">未录入</span>';
     const n = Number(score);
-    if (n >= 90) return `<span class="badge badge-green">${formatNumber(n, 1)}</span>`;
-    if (n >= 60) return `<span class="badge badge-blue">${formatNumber(n, 1)}</span>`;
-    return `<span class="badge badge-red">${formatNumber(n, 1)}</span>`;
+    const label = formatScoreValue(n);
+    if (n >= 90) return `<span class="badge badge-green">${label}</span>`;
+    if (n >= 60) return `<span class="badge badge-blue">${label}</span>`;
+    return `<span class="badge badge-red">${label}</span>`;
 }

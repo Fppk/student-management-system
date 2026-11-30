@@ -9,4 +9,5 @@ services:
       # H2 数据文件挂到宿主机，重建容器不丢数据
       - ./db:/app/backend/db
     environment:
-      SPRING_PROFILES_ACTIVE: dev
+      # 演示环境默认 dev；对外部署请改为 SPRING_PROFILES_ACTIVE=prod 以关闭 /h2-console 与状态自检
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}

@@ -23,12 +23,15 @@ public class DashboardService {
         this.jdbc = jdbc;
     }
 
-    @Transactional(readOnly = true)
-    public DashboardStats overview() {
-        long studentCount = count("sys_student");
-        long courseCount = count("sys_course");
-        long enrollmentCount = count("sys_enrollment");
+    public record ScoreSummary(
+            int scoredCount,
+            double passRate,
+            double averageScore,
+            List<DashboardStats.Bucket> scoreDistribution
+    ) {}
 
+    @Transactional(readOnly = true)
+    public ScoreSummary scoreSummary() {
         List<Double> scores = jdbc.queryForList(
                 "SELECT score FROM sys_enrollment WHERE deleted = 0 AND score IS NOT NULL",
                 BigDecimal.class
@@ -38,17 +41,27 @@ public class DashboardService {
         double passRate = scores.isEmpty() ? 0 : round1(passed * 100.0 / scores.size());
         double averageScore = scores.isEmpty() ? 0 : round1(scores.stream().mapToDouble(Double::doubleValue).average().orElse(0));
 
+        return new ScoreSummary(scores.size(), passRate, averageScore, scoreDistribution(scores));
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardStats overview() {
+        long studentCount = count("sys_student");
+        long courseCount = count("sys_course");
+        long enrollmentCount = count("sys_enrollment");
+        ScoreSummary summary = scoreSummary();
+
         return new DashboardStats(
                 studentCount,
                 courseCount,
                 enrollmentCount,
-                scores.size(),
-                passRate,
-                averageScore,
+                summary.scoredCount(),
+                summary.passRate(),
+                summary.averageScore(),
                 genderDistribution(),
                 gradeDistribution(),
                 courseLoads(),
-                scoreDistribution(scores),
+                summary.scoreDistribution(),
                 recentEnrollments()
         );
     }
