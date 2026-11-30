@@ -75,6 +75,9 @@ public class StudentService {
         }
         student.setStudentNo(student.getStudentNo().trim());
         student.setName(student.getName().trim());
+        student.setGrade(trimNullable(student.getGrade()));
+        student.setMajor(trimNullable(student.getMajor()));
+        student.setPhone(trimNullable(student.getPhone()));
         studentMapper.insert(student);
         return studentMapper.selectById(student.getId());
     }
@@ -93,11 +96,15 @@ public class StudentService {
         existing.setStudentNo(newNo);
         existing.setName(req.getName().trim());
         existing.setGender(StringUtils.hasText(req.getGender()) ? req.getGender().trim() : "男");
-        existing.setGrade(req.getGrade());
-        existing.setMajor(req.getMajor());
-        existing.setPhone(req.getPhone());
+        existing.setGrade(trimNullable(req.getGrade()));
+        existing.setMajor(trimNullable(req.getMajor()));
+        existing.setPhone(trimNullable(req.getPhone()));
         studentMapper.updateById(existing);
         return studentMapper.selectById(id);
+    }
+
+    private String trimNullable(String value) {
+        return value == null ? null : value.trim();
     }
 
     @Transactional

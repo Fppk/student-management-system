@@ -144,5 +144,15 @@ class ModuleCrudTest {
         String firstMajor = studentService.listMajors().get(0);
         mockMvc.perform(get("/api/students").param("major", firstMajor))
                 .andExpect(status().isOk());
+
+        // 带前后空格的专业在创建时应被归一化，确保筛选可直接命中
+        Student padded = new Student();
+        padded.setStudentNo("2026990077");
+        padded.setName("空格专业生");
+        padded.setMajor("  边缘计算  ");
+        Student saved = studentService.create(padded);
+        assertEquals("边缘计算", saved.getMajor());
+        assertEquals(1, studentService.page(1, 10, null, "边缘计算").getTotal());
+        studentService.delete(saved.getId());
     }
 }
