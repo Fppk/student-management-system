@@ -76,8 +76,8 @@
         </a>
     </div>
 
-    <div class="nav-group">
-        <div class="nav-label">系统与工具</div>
+    <div class="nav-group admin-only">
+        <div class="nav-label">系统管理</div>
         <a class="nav-link" th:classappend="${active == 'users'} ? ' active' : ''" href="/users">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z"/>
@@ -102,8 +102,8 @@
     </div>
 
     <div class="sidebar-footer">
-        <div class="status-line"><span class="status-dot"></span> 本地开发环境</div>
-        <p>Spring Boot 3.2 + MyBatis-Plus + Thymeleaf<br>H2 文件库 · 无需额外安装数据库</p>
+        <div class="status-line"><span class="status-dot"></span> 服务运行中</div>
+        <p>Spring Boot 3.2 + MyBatis-Plus + Thymeleaf<br>H2 嵌入式数据库</p>
     </div>
 </aside>
 
@@ -121,19 +121,18 @@
         </div>
     </div>
     <div class="topbar-actions">
-        <span class="badge badge-blue">2026-2027-1</span>
-        <a class="icon-btn" href="/init/status" target="_blank" title="运行状态">
+        <a class="icon-btn admin-only" href="/init/status" target="_blank" title="运行状态">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 12h4l2-5 4 10 2-5h4"/>
             </svg>
         </a>
-        <a class="user-chip" id="userChip" href="/login" title="点击登录或切换演示账号">
-            <div class="avatar" id="userAvatar">演</div>
+        <div class="user-chip" id="userChip">
+            <div class="avatar" id="userAvatar">?</div>
             <div class="user-meta">
-                <strong id="userDisplayName">演示模式</strong>
-                <span id="userRoleText">点击登录账号</span>
+                <strong id="userDisplayName">未登录</strong>
+                <span id="userRoleText">校验中...</span>
             </div>
-        </a>
+        </div>
         <button class="icon-btn" id="logoutBtn" type="button" title="退出登录" style="display:none;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>

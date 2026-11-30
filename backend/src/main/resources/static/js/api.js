@@ -21,6 +21,13 @@ async function apiRequest(url, options = {}) {
         }
     }
 
+    if (response.status === 401 && window.location.pathname !== '/login') {
+        localStorage.removeItem('sms_token');
+        localStorage.removeItem('sms_user');
+        window.location.replace('/login');
+        throw new Error(payload?.message || '请先登录');
+    }
+
     if (!response.ok) {
         throw new Error(payload?.message || `请求失败（HTTP ${response.status}）`);
     }

@@ -13,19 +13,16 @@
                 <div>
                     <p class="eyebrow">System Users</p>
                     <h1 class="page-title">系统账号</h1>
-                    <p class="page-subtitle">受令牌保护的账号列表接口（<code>/api/users</code>），已过滤密码字段，仅登录后可查看。</p>
-                </div>
-                <div class="page-actions">
-                    <a class="btn btn-primary" href="/login">登录 / 切换账号</a>
+                    <p class="page-subtitle">受管理员权限保护的账号列表（<code>/api/users</code>），响应自动过滤密码字段。</p>
                 </div>
             </div>
 
             <section class="card" id="usersAuthPrompt" style="display:none;">
                 <div class="card-body">
                     <div class="empty-state">
-                        <strong>当前处于免登演示模式</strong>
-                        <span>查看系统账号列表需要先登录任意演示账号（如 admin / admin123）。</span>
-                        <a class="btn btn-primary" href="/login" style="margin-top:8px;">前往登录</a>
+                        <strong>无权访问系统账号</strong>
+                        <span>仅系统管理员可查看系统账号列表。</span>
+                        <a class="btn btn-primary" href="/" style="margin-top:8px;">返回首页</a>
                     </div>
                 </div>
             </section>
