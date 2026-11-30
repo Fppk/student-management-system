@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,10 +29,13 @@ public class Course {
     @Size(max = 100, message = "课程名称长度不能超过 100")
     private String courseName;
 
+    @DecimalMin(value = "0.0", message = "学分不能小于 0")
+    @DecimalMax(value = "20.0", message = "学分不能超过 20")
     private BigDecimal credit;
     private String teacher;
 
     @Min(value = 1, message = "课程容量至少为 1")
+    @Max(value = 9999, message = "课程容量不能超过 9999")
     private Integer capacity;
 
     private String semester;
