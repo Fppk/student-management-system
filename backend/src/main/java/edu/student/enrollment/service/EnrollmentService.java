@@ -10,8 +10,11 @@ import edu.student.enrollment.entity.Enrollment;
 import edu.student.enrollment.mapper.EnrollmentMapper;
 import edu.student.student.entity.Student;
 import edu.student.student.mapper.StudentMapper;
+import edu.student.system.service.AuthContext;
+import edu.student.system.service.AuthService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,12 +39,26 @@ public class EnrollmentService {
     }
 
     public IPage<Enrollment> page(int page, int size, Long studentId, Long courseId) {
+        return page(page, size, studentId, courseId, null);
+    }
+
+    public IPage<Enrollment> page(int page, int size, Long studentId, Long courseId, String status) {
+        AuthService.SessionUser current = AuthContext.current();
+        if (current != null && "ROLE_STUDENT".equals(current.role())) {
+            if (studentId != null && !studentId.equals(current.studentId())) {
+                throw new BizException(403, "仅可查看本人选课记录");
+            }
+            studentId = current.studentId();
+        }
         LambdaQueryWrapper<Enrollment> wrapper = new LambdaQueryWrapper<>();
         if (studentId != null) {
             wrapper.eq(Enrollment::getStudentId, studentId);
         }
         if (courseId != null) {
             wrapper.eq(Enrollment::getCourseId, courseId);
+        }
+        if (StringUtils.hasText(status)) {
+            wrapper.eq(Enrollment::getStatus, status.trim());
         }
         wrapper.orderByDesc(Enrollment::getId);
         IPage<Enrollment> result = enrollmentMapper.selectPage(new Page<>(page, size), wrapper);
@@ -75,6 +92,14 @@ public class EnrollmentService {
 
     @Transactional(rollbackFor = Exception.class)
     public Enrollment enroll(Long studentId, Long courseId) {
+        AuthService.SessionUser currentUser = AuthContext.current();
+        if (currentUser != null && "ROLE_STUDENT".equals(currentUser.role())) {
+            if (studentId == null) {
+                studentId = currentUser.studentId();
+            } else if (!studentId.equals(currentUser.studentId())) {
+                throw new BizException(403, "仅可为本人选课");
+            }
+        }
         if (studentId == null || courseId == null) {
             throw new BizException(400, "请选择学生和课程");
         }
@@ -115,6 +140,14 @@ public class EnrollmentService {
         Enrollment existing = enrollmentMapper.selectById(id);
         if (existing == null) {
             throw new BizException(404, "选课记录不存在，id=" + id);
+        }
+        AuthService.SessionUser currentUser = AuthContext.current();
+        if (currentUser != null && "ROLE_STUDENT".equals(currentUser.role())
+                && !existing.getStudentId().equals(currentUser.studentId())) {
+            throw new BizException(403, "仅可退选本人课程");
+        }
+        if (existing.getScore() != null || "已修".equals(existing.getStatus())) {
+            throw new BizException(400, "该课程已录入成绩，不允许退课");
         }
         enrollmentMapper.hardDeleteById(id);
     }

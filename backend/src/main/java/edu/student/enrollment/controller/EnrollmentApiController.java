@@ -26,8 +26,9 @@ public class EnrollmentApiController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) Long studentId,
-            @RequestParam(required = false) Long courseId) {
-        return Result.ok(enrollmentService.page(page, size, studentId, courseId));
+            @RequestParam(required = false) Long courseId,
+            @RequestParam(required = false) String status) {
+        return Result.ok(enrollmentService.page(page, size, studentId, courseId, status));
     }
 
     @PostMapping
