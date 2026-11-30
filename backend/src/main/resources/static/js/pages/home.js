@@ -6,6 +6,8 @@
     };
 
     async function load() {
+        const me = await window.authReady;
+        if (!me) return;
         try {
             const data = await apiGet('/api/stats/overview');
             renderStats(data);
@@ -24,11 +26,14 @@
     }
 
     function renderStats(data) {
+        const scoredCount = Number(data.scoredCount || 0);
         setText('statStudents', formatNumber(data.studentCount));
         setText('statCourses', formatNumber(data.courseCount));
         setText('statEnrollments', formatNumber(data.enrollmentCount));
-        setText('statPassRate', `${formatNumber(data.passRate, 1)}%`);
-        setText('statScoreNote', `已录入成绩 ${formatNumber(data.scoredCount)} 条 · 平均分 ${formatNumber(data.averageScore, 1)}`);
+        setText('statPassRate', scoredCount > 0 ? `${formatNumber(data.passRate, 1)}%` : '--');
+        setText('statScoreNote', scoredCount > 0
+            ? `已录入成绩 ${formatNumber(scoredCount)} 条 · 平均分 ${formatNumber(data.averageScore, 1)}`
+            : '暂无已录入成绩');
     }
 
     function renderGender(items) {
@@ -70,12 +75,13 @@
         }
         const max = Math.max(...items.map(item => Number(item.value || 0)), 1);
         container.innerHTML = items.map(item => {
-            const width = Math.max(3, Number(item.value || 0) / max * 100);
+            const val = Number(item.value || 0);
+            const width = val <= 0 ? 0 : Math.max(3, val / max * 100);
             return `
                 <div class="bar-item">
                     <div class="bar-head">
                         <span>${escapeHtml(item.label)}</span>
-                        <strong>${formatNumber(item.value)}${options.suffix || ''}</strong>
+                        <strong>${formatNumber(val)}${options.suffix || ''}</strong>
                     </div>
                     <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
                 </div>
@@ -95,15 +101,17 @@
             const percent = capacity > 0 ? Math.min(100, Math.round(enrolled * 100 / capacity)) : 0;
             const tone = percent >= 100 ? 'full' : percent >= 80 ? 'warn' : '';
             return `
-                <div class="course-load-item">
-                    <div class="course-load-name">
-                        <strong>${escapeHtml(item.name)}</strong>
-                        <span>${escapeHtml(item.code)}</span>
+                <div class="course-load-row">
+                    <div class="course-load-item">
+                        <div class="course-load-name">
+                            <strong>${escapeHtml(item.name)}</strong>
+                            <span>${escapeHtml(item.code)}</span>
+                        </div>
+                        <div class="progress"><div class="progress-bar ${tone}" style="width:${percent}%"></div></div>
+                        <div class="course-load-percent">${percent}%</div>
                     </div>
-                    <div class="progress"><div class="progress-bar ${tone}" style="width:${percent}%"></div></div>
-                    <div class="course-load-percent">${percent}%</div>
+                    <div class="muted text-sm">已选 ${enrolled} / 容量 ${capacity}</div>
                 </div>
-                <div class="muted text-sm" style="margin-top:-9px;">已选 ${enrolled} / 容量 ${capacity}</div>
             `;
         }).join('');
     }

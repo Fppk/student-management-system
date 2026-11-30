@@ -207,6 +207,10 @@ function clearAuthStorage() {
     localStorage.removeItem('sms_user');
 }
 
+function isAdminRole() {
+    return (document.documentElement.dataset.role || document.body.dataset.role) === 'ROLE_ADMIN';
+}
+
 function enforcePageRole(role) {
     const path = window.location.pathname;
     if (role === 'ROLE_STUDENT' && path !== '/my') {
@@ -224,9 +228,16 @@ function enforcePageRole(role) {
     return true;
 }
 
+let resolveAuthReady;
+window.authReady = new Promise(resolve => {
+    resolveAuthReady = resolve;
+});
+
 async function initAuthGuard() {
     const path = window.location.pathname;
     if (path === '/login') {
+        document.documentElement.classList.remove('auth-pending');
+        resolveAuthReady(null);
         return;
     }
 
@@ -243,6 +254,7 @@ async function initAuthGuard() {
             const cached = JSON.parse(cachedRaw);
             if (cached?.role) {
                 if (!enforcePageRole(cached.role)) return;
+                document.documentElement.dataset.role = cached.role;
                 document.body.dataset.role = cached.role;
             }
         } catch (_) {}
@@ -257,6 +269,7 @@ async function initAuthGuard() {
         const me = await apiGet('/api/auth/me');
         localStorage.setItem('sms_user', JSON.stringify(me));
         if (!enforcePageRole(me.role)) return;
+        document.documentElement.dataset.role = me.role;
         document.body.dataset.role = me.role;
 
         if (avatar) avatar.textContent = initials(me.username);
@@ -270,6 +283,8 @@ async function initAuthGuard() {
                 window.location.replace('/login');
             };
         }
+        document.documentElement.classList.remove('auth-pending');
+        resolveAuthReady(me);
     } catch (_) {
         clearAuthStorage();
         window.location.replace('/login');

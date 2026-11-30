@@ -6,6 +6,38 @@
     <meta name="theme-color" content="#0e172a">
     <title th:text="${title} + ' - 学生管理系统'">学生管理系统</title>
     <link rel="stylesheet" href="/css/app.css">
+    <script>
+        (function () {
+            var p = window.location.pathname;
+            if (p === '/login') return;
+            document.documentElement.classList.add('auth-pending');
+            try {
+                var token = localStorage.getItem('sms_token');
+                if (!token) {
+                    window.location.replace('/login');
+                    return;
+                }
+                var raw = localStorage.getItem('sms_user');
+                var user = raw ? JSON.parse(raw) : null;
+                var role = user && user.role;
+                if (role) {
+                    if (role === 'ROLE_STUDENT' && p !== '/my') {
+                        window.location.replace('/my');
+                        return;
+                    }
+                    if (role === 'ROLE_TEACHER' && (p === '/users' || p === '/my')) {
+                        window.location.replace('/');
+                        return;
+                    }
+                    if (role === 'ROLE_ADMIN' && p === '/my') {
+                        window.location.replace('/');
+                        return;
+                    }
+                    document.documentElement.dataset.role = role;
+                }
+            } catch (_) {}
+        })();
+    </script>
     <script defer src="/js/api.js"></script>
     <script defer src="/js/ui.js"></script>
 </head>

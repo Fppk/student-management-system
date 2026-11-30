@@ -13,7 +13,7 @@
                 <div>
                     <p class="eyebrow">Students</p>
                     <h1 class="page-title">学生管理</h1>
-                    <p class="page-subtitle">维护学生基础信息，点击学生姓名可查看成绩单、学分与 GPA。</p>
+                    <p class="page-subtitle"><span class="admin-only">维护学生基础信息，</span><span class="teacher-only">浏览学生基础档案，</span>点击学生姓名可查看成绩单、学分与 GPA。</p>
                 </div>
                 <div class="page-actions">
                     <button class="btn btn-primary admin-only" id="createStudentBtn" type="button">
@@ -30,7 +30,7 @@
                     <div class="toolbar">
                         <div class="toolbar-group">
                             <div class="field" style="gap:0;">
-                                <input class="input" id="studentKeyword" type="search" placeholder="搜索学号或姓名..." style="width:240px;">
+                                <input class="input" id="studentKeyword" type="search" placeholder="搜索学号或姓名..." style="width:min(240px,100%);">
                             </div>
                             <select class="select" id="studentMajorFilter" aria-label="按专业筛选">
                                 <option value="">全部专业</option>
@@ -82,7 +82,7 @@
         <div class="dialog-head">
             <div>
                 <h2 id="studentDialogTitle">新增学生</h2>
-                <p>带 <span class="required">*</span> 的字段为必填项。</p>
+                <p>带 <span class="required">*</span> 为必填项；新增学生将自动开通同名学号登录账号（默认密码 <span class="mono">student123</span>）。</p>
             </div>
             <button class="drawer-close" type="button" data-close-student-dialog aria-label="关闭">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -107,6 +107,7 @@
                     <select class="select" id="studentGender" name="gender">
                         <option value="男">男</option>
                         <option value="女">女</option>
+                        <option value="">未填写</option>
                     </select>
                 </div>
                 <div class="field">

@@ -13,7 +13,7 @@
                 <div>
                     <p class="eyebrow">Courses</p>
                     <h1 class="page-title">课程管理</h1>
-                    <p class="page-subtitle">维护课程目录、学分、任课教师与容量，点击课程名称查看选课名单。</p>
+                    <p class="page-subtitle"><span class="admin-only">维护课程目录、学分、任课教师与容量，</span><span class="teacher-only">浏览课程目录、学分、任课教师与容量，</span>点击课程名称查看选课名单。</p>
                 </div>
                 <div class="page-actions">
                     <button class="btn btn-primary admin-only" id="createCourseBtn" type="button">
@@ -29,7 +29,7 @@
                 <div class="card-toolbar">
                     <div class="toolbar">
                         <div class="toolbar-group">
-                            <input class="input" id="courseKeyword" type="search" placeholder="搜索课程代码、名称或教师..." style="width:300px;">
+                            <input class="input" id="courseKeyword" type="search" placeholder="搜索课程代码、名称或教师..." style="width:min(300px,100%);">
                             <button class="btn" id="courseSearchBtn" type="button">搜索</button>
                             <button class="btn btn-ghost" id="courseResetBtn" type="button">重置</button>
                         </div>
@@ -89,7 +89,7 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="courseCode">课程代码 <span class="required">*</span></label>
-                    <input class="input" id="courseCode" required maxlength="20" placeholder="如 CS501">
+                    <input class="input" id="courseCode" required maxlength="20" pattern="[0-9A-Za-z_\-]{2,20}" placeholder="如 CS501">
                 </div>
                 <div class="field">
                     <label for="courseName">课程名称 <span class="required">*</span></label>

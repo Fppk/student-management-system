@@ -41,7 +41,8 @@
         records.forEach(item => rows.set(String(item.id), item));
 
         if (!records.length) {
-            tbody.innerHTML = `<tr><td colspan="6">${emptyState('暂无课程', '点击右上角新增课程')}</td></tr>`;
+            const hint = isAdminRole() ? '点击右上角新增课程' : '当前筛选条件下暂无匹配课程';
+            tbody.innerHTML = `<tr><td colspan="6">${emptyState('暂无课程', hint)}</td></tr>`;
             return;
         }
 
@@ -109,7 +110,7 @@
                 <div class="progress" style="margin-bottom:18px;"><div class="progress-bar ${percent >= 100 ? 'full' : percent >= 80 ? 'warn' : ''}" style="width:${percent}%"></div></div>
                 <div class="section-title">
                     <span>选课学生（${(data.students || []).length} 人）</span>
-                    <a class="btn btn-primary btn-sm" href="/enrollments?courseId=${data.id}">管理选课 / 录分</a>
+                    <a class="btn btn-primary btn-sm" href="/enrollments?courseId=${data.id}">${isAdminRole() ? '管理选课 / 录分' : '去录分'}</a>
                 </div>
                 ${renderRoster(data.students || [])}
             `;
@@ -262,5 +263,9 @@
     });
     form.addEventListener('submit', save);
 
-    document.addEventListener('DOMContentLoaded', load);
+    document.addEventListener('DOMContentLoaded', async () => {
+        const me = await window.authReady;
+        if (!me) return;
+        load();
+    });
 })();

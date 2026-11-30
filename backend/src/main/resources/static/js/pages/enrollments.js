@@ -73,7 +73,8 @@
         rows.clear();
         records.forEach(item => rows.set(String(item.id), item));
         if (!records.length) {
-            tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无选课记录', '在上方选择学生和课程进行选课')}</td></tr>`;
+            const hint = isAdminRole() ? '在上方选择学生和课程进行选课' : '当前筛选条件下暂无选课记录';
+            tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无选课记录', hint)}</td></tr>`;
             return;
         }
         tbody.innerHTML = records.map(item => {
@@ -94,7 +95,7 @@
                 <td class="muted text-sm">${formatDateTime(item.enrollTime)}</td>
                 <td>
                     <div class="row-actions">
-                        <button class="btn btn-sm" type="button" data-action="score" data-id="${item.id}">录入成绩</button>
+                        <button class="btn btn-sm" type="button" data-action="score" data-id="${item.id}">${scored ? '修改成绩' : '录入成绩'}</button>
                         <button class="btn btn-sm btn-danger admin-only" type="button" data-action="drop" data-id="${item.id}"
                                 ${scored ? 'disabled title="已录入成绩，不可退课"' : ''}>退课</button>
                     </div>
@@ -222,6 +223,8 @@
     scoreForm.addEventListener('submit', saveScore);
 
     document.addEventListener('DOMContentLoaded', async () => {
+        const me = await window.authReady;
+        if (!me) return;
         try {
             const urlParams = new URLSearchParams(window.location.search);
             const initStudentId = urlParams.get('studentId') || '';

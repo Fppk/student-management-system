@@ -5,11 +5,8 @@
     const prompt = document.getElementById('usersAuthPrompt');
 
     async function load() {
-        const token = localStorage.getItem('sms_token');
-        if (!token) {
-            window.location.replace('/login');
-            return;
-        }
+        const me = await window.authReady;
+        if (!me) return;
         card.style.display = 'block';
         prompt.style.display = 'none';
         tbody.innerHTML = skeletonRows(5);
