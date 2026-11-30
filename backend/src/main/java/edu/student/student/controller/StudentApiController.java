@@ -1,11 +1,14 @@
 package edu.student.student.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import edu.student.common.BizException;
 import edu.student.common.Result;
 import edu.student.student.dto.StudentTranscript;
 import edu.student.student.entity.Student;
 import edu.student.student.service.StudentService;
 import edu.student.student.service.StudentTranscriptService;
+import edu.student.system.service.AuthContext;
+import edu.student.system.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,6 +47,10 @@ public class StudentApiController {
 
     @GetMapping("/{id}/transcript")
     public Result<StudentTranscript> transcript(@PathVariable Long id) {
+        AuthService.SessionUser current = AuthContext.current();
+        if (current != null && "ROLE_STUDENT".equals(current.role()) && !id.equals(current.studentId())) {
+            throw new BizException(403, "仅可查看本人成绩单");
+        }
         return Result.ok(transcriptService.get(id));
     }
 
