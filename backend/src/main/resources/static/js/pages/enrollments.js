@@ -128,7 +128,7 @@
         document.getElementById('scoreEnrollmentId').value = id;
         document.getElementById('scoreValue').value = enrollment.score ?? '';
         document.getElementById('scoreHint').textContent =
-            `${enrollment.studentName || ''} · ${enrollment.courseName || ''}，支持 0.5 分精度`;
+            `${enrollment.studentName || ''} · ${enrollment.courseName || ''}，支持 0 ~ 100，最多两位小数`;
         scoreDialog.showModal();
     }
 
