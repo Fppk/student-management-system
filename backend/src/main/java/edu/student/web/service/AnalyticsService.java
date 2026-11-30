@@ -26,15 +26,15 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsOverview overview() {
-        DashboardStats dashboard = dashboardService.overview();
-        List<AnalyticsOverview.Bucket> scoreDistribution = dashboard.scoreDistribution().stream()
+        DashboardService.ScoreSummary summary = dashboardService.scoreSummary();
+        List<AnalyticsOverview.Bucket> scoreDistribution = summary.scoreDistribution().stream()
                 .map(bucket -> new AnalyticsOverview.Bucket(bucket.label(), bucket.value()))
                 .toList();
 
         return new AnalyticsOverview(
-                dashboard.scoredCount(),
-                dashboard.averageScore(),
-                dashboard.passRate(),
+                summary.scoredCount(),
+                summary.averageScore(),
+                summary.passRate(),
                 scoreDistribution,
                 studentRanks(),
                 courseScores(),
