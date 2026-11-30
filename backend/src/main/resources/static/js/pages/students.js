@@ -17,8 +17,13 @@
             const page = await apiGet(`/api/students?${params}`);
             state.total = Number(page.total || 0);
             state.pages = Math.max(1, Number(page.pages || 1));
+            const records = page.records || [];
+            if (!records.length && state.page > 1 && state.total > 0) {
+                state.page = state.pages;
+                return load();
+            }
             state.page = Math.min(state.page, state.pages);
-            renderRows(page.records || []);
+            renderRows(records);
             document.getElementById('studentPageInfo').textContent =
                 `共 ${formatNumber(state.total)} 名学生 · 第 ${state.page} / ${state.pages} 页`;
             renderPager(document.getElementById('studentPager'), state.page, state.pages, pageNo => {
@@ -60,7 +65,7 @@
                 <td>${escapeHtml(item.major || '-')}</td>
                 <td>${escapeHtml(item.phone || '-')}</td>
                 <td>
-                    <div class="toolbar-group">
+                    <div class="row-actions">
                         <button class="btn btn-sm" type="button" data-action="detail" data-id="${item.id}">详情</button>
                         <button class="btn btn-sm" type="button" data-action="edit" data-id="${item.id}">编辑</button>
                         <button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${item.id}">删除</button>
@@ -91,16 +96,19 @@
                 </div>
                 <div class="info-grid">
                     <div class="info-item"><span>联系电话</span><strong>${escapeHtml(data.phone || '-')}</strong></div>
-                    <div class="info-item"><span>已录课程</span><strong>${formatNumber((data.courses || []).length)} 门</strong></div>
-                    <div class="info-item"><span>总学分</span><strong>${formatNumber(data.totalCredits, 1)}</strong></div>
-                    <div class="info-item"><span>已获学分</span><strong>${formatNumber(data.earnedCredits, 1)}</strong></div>
+                    <div class="info-item"><span>已选课程</span><strong>${formatNumber((data.courses || []).length)} 门</strong></div>
+                    <div class="info-item"><span>所属年级</span><strong>${escapeHtml(data.grade || '-')}</strong></div>
+                    <div class="info-item"><span>所在专业</span><strong>${escapeHtml(data.major || '-')}</strong></div>
                 </div>
                 <div class="mini-stats">
                     <div class="mini-stat"><span>总学分</span><strong>${formatNumber(data.totalCredits, 1)}</strong></div>
                     <div class="mini-stat"><span>已获学分</span><strong>${formatNumber(data.earnedCredits, 1)}</strong></div>
                     <div class="mini-stat"><span>GPA</span><strong>${formatNumber(data.gpa, 2)}</strong></div>
                 </div>
-                <div class="section-title">课程成绩 <span>${(data.courses || []).length} 条记录</span></div>
+                <div class="section-title">
+                    <span>课程成绩（${(data.courses || []).length} 条记录）</span>
+                    <a class="btn btn-primary btn-sm" href="/enrollments?studentId=${data.id}">去选课 / 录分</a>
+                </div>
                 ${renderTranscript(data.courses || [])}
             `;
         } catch (error) {

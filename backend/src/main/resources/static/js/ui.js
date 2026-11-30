@@ -191,6 +191,57 @@ function initShell() {
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeDrawer();
     });
+
+    initAuthChip();
+}
+
+function roleLabel(role) {
+    if (role === 'ROLE_ADMIN') return '系统管理员';
+    if (role === 'ROLE_TEACHER') return '教师账号';
+    if (role === 'ROLE_STUDENT') return '学生账号';
+    return role || '已登录';
+}
+
+async function initAuthChip() {
+    const token = localStorage.getItem('sms_token');
+    const avatar = document.getElementById('userAvatar');
+    const nameEl = document.getElementById('userDisplayName');
+    const roleEl = document.getElementById('userRoleText');
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (!avatar || !nameEl || !roleEl) return;
+
+    const resetGuest = () => {
+        localStorage.removeItem('sms_token');
+        localStorage.removeItem('sms_user');
+        avatar.textContent = '演';
+        nameEl.textContent = '演示模式';
+        roleEl.textContent = '点击登录账号';
+        if (logoutBtn) logoutBtn.style.display = 'none';
+    };
+
+    if (!token) {
+        resetGuest();
+        return;
+    }
+
+    try {
+        const me = await apiGet('/api/auth/me');
+        localStorage.setItem('sms_user', JSON.stringify(me));
+        avatar.textContent = initials(me.username);
+        nameEl.textContent = me.username;
+        roleEl.textContent = roleLabel(me.role);
+        if (logoutBtn) {
+            logoutBtn.style.display = 'grid';
+            logoutBtn.onclick = async () => {
+                try { await apiPost('/api/auth/logout', {}); } catch (_) {}
+                resetGuest();
+                showToast('已退出登录');
+                if (location.pathname === '/users') location.reload();
+            };
+        }
+    } catch (_) {
+        resetGuest();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', initShell);

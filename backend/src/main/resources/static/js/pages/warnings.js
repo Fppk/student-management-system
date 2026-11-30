@@ -3,14 +3,14 @@
     let minFails = 2;
 
     async function load() {
-        tbody.innerHTML = skeletonRows(7);
+        tbody.innerHTML = skeletonRows(8);
         try {
             const data = await apiGet(`/api/warnings/overview?minFails=${minFails}`);
             renderRows(data);
             document.getElementById('warningPageInfo').textContent =
                 `共 ${formatNumber(data.warnedCount)} 名学生触发预警 · 涉及 ${formatNumber(data.totalFailedCourses)} 门次不及格（挂科 ≥ ${minFails} 门）`;
         } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="7">${emptyState('加载失败', error.message)}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8">${emptyState('加载失败', error.message)}</td></tr>`;
             showToast(error.message, 'error');
         }
     }
@@ -18,7 +18,7 @@
     function renderRows(data) {
         const students = data.students || [];
         if (!students.length) {
-            tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无预警学生', '所有学生成绩正常，可下调阈值查看')}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8">${emptyState('暂无预警学生', '所有学生成绩正常，可下调阈值查看')}</td></tr>`;
             return;
         }
         tbody.innerHTML = students.map((student, index) => `
@@ -35,11 +35,16 @@
                 <td class="muted">${formatNumber(student.scoredCount)}</td>
                 <td><span class="badge badge-red">挂 ${formatNumber(student.failedCount)} 门</span></td>
                 <td>${scoreBadge(student.averageScore)}</td>
-                <td>
+                <td class="wrap-cell">
                     <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${(student.failedCourses || []).map(course => `
                             <span class="badge badge-red">${escapeHtml(course.courseCode)} ${escapeHtml(course.courseName)} · ${formatNumber(course.score, 1)} 分</span>
                         `).join('')}
+                    </div>
+                </td>
+                <td>
+                    <div class="row-actions">
+                        <a class="btn btn-sm" href="/enrollments?studentId=${student.studentId}">去处理</a>
                     </div>
                 </td>
             </tr>

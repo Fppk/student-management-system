@@ -16,7 +16,7 @@
                     <p class="page-subtitle">已录成绩中不及格（&lt; 60 分）门数达到阈值的学生将被列出；未录入成绩的课程不计入挂科。</p>
                 </div>
                 <div class="page-actions">
-                    <div class="toolbar-group">
+                    <div class="toolbar-group" style="flex-wrap:nowrap;white-space:nowrap;">
                         <label class="muted text-sm" for="warningThreshold">预警阈值：挂科</label>
                         <select class="select" id="warningThreshold">
                             <option value="1">≥ 1 门</option>
@@ -33,17 +33,18 @@
                     <table class="data-table">
                         <thead>
                         <tr>
-                            <th style="width:70px;">排名</th>
+                            <th style="width:64px;">排名</th>
                             <th>学生</th>
                             <th>专业 / 年级</th>
-                            <th style="width:90px;">已修门数</th>
-                            <th style="width:100px;">挂科门数</th>
-                            <th style="width:90px;">平均分</th>
+                            <th style="width:86px;">已修门数</th>
+                            <th style="width:94px;">挂科门数</th>
+                            <th style="width:84px;">平均分</th>
                             <th>挂科明细</th>
+                            <th style="width:1%;">操作</th>
                         </tr>
                         </thead>
                         <tbody id="warningTableBody">
-                        <tr><td colspan="7"><div class="skeleton skeleton-line"></div></td></tr>
+                        <tr><td colspan="8"><div class="skeleton skeleton-line"></div></td></tr>
                         </tbody>
                     </table>
                 </div>
