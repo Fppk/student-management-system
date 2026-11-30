@@ -43,6 +43,8 @@ public class EnrollmentService {
     }
 
     public IPage<Enrollment> page(int page, int size, Long studentId, Long courseId, String status) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), 1000);
         AuthService.SessionUser current = AuthContext.current();
         if (current != null && "ROLE_STUDENT".equals(current.role())) {
             if (studentId != null && !studentId.equals(current.studentId())) {
@@ -61,7 +63,7 @@ public class EnrollmentService {
             wrapper.eq(Enrollment::getStatus, status.trim());
         }
         wrapper.orderByDesc(Enrollment::getId);
-        IPage<Enrollment> result = enrollmentMapper.selectPage(new Page<>(page, size), wrapper);
+        IPage<Enrollment> result = enrollmentMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
         fillNames(result.getRecords());
         return result;
     }
@@ -156,6 +158,9 @@ public class EnrollmentService {
     public void updateScore(Long id, BigDecimal score) {
         if (score == null || score.compareTo(BigDecimal.ZERO) < 0 || score.compareTo(new BigDecimal("100")) > 0) {
             throw new BizException(400, "成绩必须在 0 ~ 100 之间");
+        }
+        if (score.stripTrailingZeros().scale() > 2) {
+            throw new BizException(400, "成绩最多保留两位小数");
         }
         Enrollment existing = enrollmentMapper.selectById(id);
         if (existing == null) {

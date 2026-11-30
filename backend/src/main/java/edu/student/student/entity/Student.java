@@ -25,8 +25,14 @@ public class Student {
     @Size(max = 50, message = "姓名长度不能超过 50")
     private String name;
 
+    @Size(max = 4, message = "性别长度不能超过 4")
+    @Pattern(regexp = "^$|^(男|女)$", message = "性别仅支持男、女或留空")
     private String gender;
+
+    @Size(max = 10, message = "年级长度不能超过 10")
     private String grade;
+
+    @Size(max = 50, message = "专业长度不能超过 50")
     private String major;
 
     @Pattern(regexp = "^$|^1[3-9][0-9]{9}$", message = "联系电话需为 11 位有效手机号")

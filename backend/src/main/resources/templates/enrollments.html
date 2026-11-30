@@ -13,7 +13,7 @@
                 <div>
                     <p class="eyebrow">Enrollment</p>
                     <h1 class="page-title">选课与成绩</h1>
-                    <p class="page-subtitle">完成选课、退课与成绩录入；容量校验和成绩范围校验都由后端事务保护。</p>
+                    <p class="page-subtitle"><span class="admin-only">完成选课、退课与成绩录入；</span><span class="teacher-only">查看学生选课列表并完成成绩录入与修改；</span>容量校验和成绩范围校验由后端事务保护。</p>
                 </div>
                 <div class="page-actions">
                     <a class="btn" href="/analytics">查看成绩分析</a>
@@ -29,11 +29,11 @@
                 </div>
                 <div class="card-body">
                     <div class="toolbar-group" style="align-items:flex-end;">
-                        <div class="field" style="min-width:240px;">
+                        <div class="field enroll-field">
                             <label for="enrollStudent">学生</label>
                             <select class="select" id="enrollStudent"></select>
                         </div>
-                        <div class="field" style="min-width:300px;">
+                        <div class="field enroll-field">
                             <label for="enrollCourse">课程</label>
                             <select class="select" id="enrollCourse"></select>
                         </div>

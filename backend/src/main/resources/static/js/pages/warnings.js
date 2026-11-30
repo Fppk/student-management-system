@@ -3,6 +3,8 @@
     let minFails = 2;
 
     async function load() {
+        const me = await window.authReady;
+        if (!me) return;
         tbody.innerHTML = skeletonRows(8);
         try {
             const data = await apiGet(`/api/warnings/overview?minFails=${minFails}`);
@@ -30,7 +32,7 @@
                 </td>
                 <td>
                     ${escapeHtml(student.major || '-')}
-                    <div class="muted text-sm">${escapeHtml(student.grade || '-')} 级</div>
+                    <div class="muted text-sm">${student.grade ? `${escapeHtml(student.grade)} 级` : '未填写年级'}</div>
                 </td>
                 <td class="muted">${formatNumber(student.scoredCount)}</td>
                 <td><span class="badge badge-red">挂 ${formatNumber(student.failedCount)} 门</span></td>
@@ -38,7 +40,7 @@
                 <td class="wrap-cell">
                     <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${(student.failedCourses || []).map(course => `
-                            <span class="badge badge-red">${escapeHtml(course.courseCode)} ${escapeHtml(course.courseName)} · ${formatNumber(course.score, 1)} 分</span>
+                            <span class="badge badge-red">${escapeHtml(course.courseCode)} ${escapeHtml(course.courseName)} · ${formatScoreValue(Number(course.score))} 分</span>
                         `).join('')}
                     </div>
                 </td>

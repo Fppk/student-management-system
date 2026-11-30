@@ -46,6 +46,15 @@ class SystemAuthTest {
         mvc.perform(get("/login")).andExpect(status().isOk());
         mvc.perform(get("/my")).andExpect(status().isOk());
         mvc.perform(get("/users")).andExpect(status().isOk());
+        mvc.perform(get("/init/view")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void allSeededStudentsCanLogin() throws Exception {
+        String warnedToken = loginAs("2024002203", "student123");
+        mvc.perform(get("/api/my/transcript").header("Authorization", "Bearer " + warnedToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.studentNo").value("2024002203"));
     }
 
     @Test
@@ -176,8 +185,47 @@ class SystemAuthTest {
 
         mvc.perform(get("/api/users").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.total").value(3))
+                .andExpect(jsonPath("$.data.total").value(12))
                 .andExpect(content().string(not(containsString("admin123"))));
+
+        // 超长/非法参数应返回 400 而非 500，分页越界应自动夹紧
+        mvc.perform(post("/api/students")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("{\"studentNo\":\"2026880001\",\"name\":\"验证同学\",\"gender\":\"未知\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        mvc.perform(get("/api/students?page=-5&size=-1").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.size").value(1))
+                .andExpect(jsonPath("$.data.current").value(1));
+
+        // 管理员新建学生自动开通登录账号；修改学号同步在线会话；删除学生立即注销在线 Token
+        MvcResult createdRes = mvc.perform(post("/api/students")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("{\"studentNo\":\"2026880099\",\"name\":\"生命周期同学\",\"major\":\"软件工程\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String studentId = createdRes.getResponse().getContentAsString().replaceAll(".*\"id\":(\\d+).*", "$1");
+        String studentToken = loginAs("2026880099", "student123");
+
+        mvc.perform(put("/api/students/" + studentId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("{\"studentNo\":\"2026880100\",\"name\":\"生命周期同学\",\"major\":\"软件工程\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("2026880100"));
+
+        mvc.perform(delete("/api/students/" + studentId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isUnauthorized());
 
         mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());

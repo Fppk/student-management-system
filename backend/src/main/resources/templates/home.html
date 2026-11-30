@@ -17,12 +17,18 @@
                 </div>
                 <div class="page-actions">
                     <a class="btn" href="/analytics">成绩分析</a>
-                    <a class="btn" href="/init/status" target="_blank">运行自检</a>
-                    <a class="btn btn-primary" href="/enrollments">
+                    <a class="btn admin-only" href="/init/status" target="_blank">运行自检</a>
+                    <a class="btn btn-primary admin-only" href="/enrollments">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 5v14M5 12h14"/>
                         </svg>
                         去选课
+                    </a>
+                    <a class="btn btn-primary teacher-only" href="/enrollments">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12.5 9.2 17 19 7"/>
+                        </svg>
+                        去录分
                     </a>
                 </div>
             </div>
@@ -39,7 +45,7 @@
                         </span>
                     </div>
                     <div class="stat-value" id="statStudents">--</div>
-                    <div class="stat-note">sys_student 有效记录</div>
+                    <div class="stat-note">当前在校在籍学生总数</div>
                 </a>
 
                 <a class="stat-card is-link" href="/courses" title="查看全部课程信息">

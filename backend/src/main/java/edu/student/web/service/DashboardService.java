@@ -33,7 +33,13 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public ScoreSummary scoreSummary() {
         List<Double> scores = jdbc.queryForList(
-                "SELECT score FROM sys_enrollment WHERE deleted = 0 AND score IS NOT NULL",
+                """
+                SELECT e.score
+                FROM sys_enrollment e
+                JOIN sys_student s ON s.id = e.student_id
+                JOIN sys_course c ON c.id = e.course_id
+                WHERE e.deleted = 0 AND s.deleted = 0 AND c.deleted = 0 AND e.score IS NOT NULL
+                """,
                 BigDecimal.class
         ).stream().map(BigDecimal::doubleValue).toList();
 

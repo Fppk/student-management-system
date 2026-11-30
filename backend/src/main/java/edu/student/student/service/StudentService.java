@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import edu.student.common.BizException;
 import edu.student.student.entity.Student;
 import edu.student.student.mapper.StudentMapper;
+import edu.student.system.service.AuthService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +19,12 @@ public class StudentService {
 
     private final StudentMapper studentMapper;
     private final JdbcTemplate jdbc;
+    private final AuthService authService;
 
-    public StudentService(StudentMapper studentMapper, JdbcTemplate jdbc) {
+    public StudentService(StudentMapper studentMapper, JdbcTemplate jdbc, AuthService authService) {
         this.studentMapper = studentMapper;
         this.jdbc = jdbc;
+        this.authService = authService;
     }
 
     public IPage<Student> page(int page, int size, String keyword) {
@@ -32,6 +35,8 @@ public class StudentService {
      * 分页查询学生列表，支持按学号/姓名关键字模糊搜索与按专业精确筛选。
      */
     public IPage<Student> page(int page, int size, String keyword, String major) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), 1000);
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             String kw = keyword.trim();
@@ -41,7 +46,7 @@ public class StudentService {
             wrapper.eq(Student::getMajor, major.trim());
         }
         wrapper.orderByAsc(Student::getId);
-        return studentMapper.selectPage(new Page<>(page, size), wrapper);
+        return studentMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
     }
 
     /**
@@ -61,24 +66,33 @@ public class StudentService {
         return student;
     }
 
+    @Transactional
     public Student create(Student student) {
         student.setId(null);
         student.setCreateTime(null);
         student.setDeleted(null);
-        if (!StringUtils.hasText(student.getGender())) {
-            student.setGender("男");
-        }
+        String no = student.getStudentNo().trim();
         Long exists = studentMapper.selectCount(new LambdaQueryWrapper<Student>()
-                .eq(Student::getStudentNo, student.getStudentNo().trim()));
+                .eq(Student::getStudentNo, no));
         if (exists != null && exists > 0) {
-            throw new BizException(400, "学号已存在：" + student.getStudentNo());
+            throw new BizException(400, "学号已存在：" + no);
         }
-        student.setStudentNo(student.getStudentNo().trim());
+        Long userDup = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user WHERE username = ?",
+                Long.class, no);
+        if (userDup != null && userDup > 0) {
+            throw new BizException(400, "系统登录用户名已被占用，无法使用学号：" + no);
+        }
+        student.setStudentNo(no);
         student.setName(student.getName().trim());
-        student.setGrade(trimNullable(student.getGrade()));
-        student.setMajor(trimNullable(student.getMajor()));
-        student.setPhone(trimNullable(student.getPhone()));
+        student.setGender(student.getGender() == null ? "男" : trimToNull(student.getGender()));
+        student.setGrade(trimToNull(student.getGrade()));
+        student.setMajor(trimToNull(student.getMajor()));
+        student.setPhone(trimToNull(student.getPhone()));
         studentMapper.insert(student);
+        jdbc.update(
+                "INSERT INTO sys_user (username, password, role, student_id) VALUES (?, 'student123', 'ROLE_STUDENT', ?)",
+                no, student.getId());
         return studentMapper.selectById(student.getId());
     }
 
@@ -103,19 +117,22 @@ public class StudentService {
         }
         existing.setStudentNo(newNo);
         existing.setName(req.getName().trim());
-        existing.setGender(StringUtils.hasText(req.getGender()) ? req.getGender().trim() : "男");
-        existing.setGrade(trimNullable(req.getGrade()));
-        existing.setMajor(trimNullable(req.getMajor()));
-        existing.setPhone(trimNullable(req.getPhone()));
+        existing.setGender(req.getGender() == null ? existing.getGender() : trimToNull(req.getGender()));
+        existing.setGrade(trimToNull(req.getGrade()));
+        existing.setMajor(trimToNull(req.getMajor()));
+        existing.setPhone(trimToNull(req.getPhone()));
         studentMapper.updateById(existing);
         if (!newNo.equals(oldNo)) {
             jdbc.update("UPDATE sys_user SET username = ? WHERE student_id = ? AND role = 'ROLE_STUDENT'", newNo, id);
+            authService.updateUsernameByStudentId(id, newNo);
         }
         return studentMapper.selectById(id);
     }
 
-    private String trimNullable(String value) {
-        return value == null ? null : value.trim();
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional
@@ -128,6 +145,7 @@ public class StudentService {
             throw new BizException(400, "该学生还有 " + enrolled + " 条选课记录，请先退课后再删除");
         }
         jdbc.update("DELETE FROM sys_user WHERE student_id = ? AND role = 'ROLE_STUDENT'", id);
+        authService.revokeByStudentId(id);
         studentMapper.hardDeleteById(id);
     }
 }

@@ -1,6 +1,18 @@
 (function () {
     const form = document.getElementById('loginForm');
 
+    async function redirectIfLoggedIn() {
+        const token = localStorage.getItem('sms_token');
+        if (!token) return;
+        try {
+            const me = await apiGet('/api/auth/me');
+            localStorage.setItem('sms_user', JSON.stringify(me));
+            window.location.replace(me.role === 'ROLE_STUDENT' ? '/my' : '/');
+        } catch (_) {
+            clearAuthStorage();
+        }
+    }
+
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
@@ -23,4 +35,6 @@
             setButtonLoading(btn, false);
         }
     });
+
+    document.addEventListener('DOMContentLoaded', redirectIfLoggedIn);
 })();

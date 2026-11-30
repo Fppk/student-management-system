@@ -28,6 +28,8 @@ public class CourseService {
     }
 
     public IPage<Course> page(int page, int size, String keyword) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), 1000);
         LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             String kw = keyword.trim();
@@ -36,7 +38,7 @@ public class CourseService {
                     .or().like(Course::getTeacher, kw));
         }
         wrapper.orderByAsc(Course::getId);
-        IPage<Course> result = courseMapper.selectPage(new Page<>(page, size), wrapper);
+        IPage<Course> result = courseMapper.selectPage(new Page<>(safePage, safeSize), wrapper);
         fillEnrolledCounts(result.getRecords());
         return result;
     }
@@ -63,6 +65,7 @@ public class CourseService {
         return course;
     }
 
+    @Transactional
     public Course create(Course course) {
         course.setId(null);
         course.setCreateTime(null);
@@ -80,12 +83,20 @@ public class CourseService {
         }
         course.setCourseCode(code);
         course.setCourseName(course.getCourseName().trim());
+        course.setTeacher(trimToNull(course.getTeacher()));
+        course.setSemester(trimToNull(course.getSemester()));
         courseMapper.insert(course);
-        return courseMapper.selectById(course.getId());
+        Course saved = courseMapper.selectById(course.getId());
+        saved.setEnrolledCount(0L);
+        return saved;
     }
 
+    @Transactional
     public Course update(Long id, Course req) {
-        Course existing = getById(id);
+        Course existing = courseMapper.selectByIdForUpdate(id);
+        if (existing == null) {
+            throw new BizException(404, "课程不存在，id=" + id);
+        }
         String newCode = req.getCourseCode().trim();
         if (!newCode.equals(existing.getCourseCode())) {
             Long dup = courseMapper.selectCount(new LambdaQueryWrapper<Course>()
@@ -98,7 +109,7 @@ public class CourseService {
         existing.setCourseCode(newCode);
         existing.setCourseName(req.getCourseName().trim());
         if (req.getCredit() != null) existing.setCredit(req.getCredit());
-        existing.setTeacher(req.getTeacher());
+        existing.setTeacher(trimToNull(req.getTeacher()));
         if (req.getCapacity() != null) {
             long enrolled = countEnrollments(id);
             if (req.getCapacity() < enrolled) {
@@ -106,9 +117,15 @@ public class CourseService {
             }
             existing.setCapacity(req.getCapacity());
         }
-        existing.setSemester(req.getSemester());
+        existing.setSemester(trimToNull(req.getSemester()));
         courseMapper.updateById(existing);
-        return courseMapper.selectById(id);
+        return getById(id);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional

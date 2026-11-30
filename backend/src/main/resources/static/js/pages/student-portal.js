@@ -1,31 +1,80 @@
 (function () {
     const enrollBody = document.getElementById('myEnrollmentsBody');
     const catalogBody = document.getElementById('catalogBody');
+    const warningBanner = document.getElementById('myWarningBanner');
+    const catalogKeywordInput = document.getElementById('catalogKeyword');
     let enrolledCodes = new Set();
+    let allCatalogCourses = [];
+    let catalogKeyword = '';
 
     async function loadPortal() {
+        const me = await window.authReady;
+        if (!me) return;
         try {
             const [transcript, coursesPage] = await Promise.all([
                 apiGet('/api/my/transcript'),
                 apiGet('/api/courses?page=1&size=1000')
             ]);
             renderTranscript(transcript);
-            renderCatalog(coursesPage.records || []);
+            allCatalogCourses = coursesPage.records || [];
+            renderCatalog(filterCatalog());
         } catch (error) {
             showToast(error.message || '加载个人信息失败', 'error');
         }
     }
 
+    function filterCatalog() {
+        const kw = catalogKeyword.trim().toLowerCase();
+        if (!kw) return allCatalogCourses;
+        return allCatalogCourses.filter(c =>
+            (c.courseCode || '').toLowerCase().includes(kw) ||
+            (c.courseName || '').toLowerCase().includes(kw) ||
+            (c.teacher || '').toLowerCase().includes(kw) ||
+            (c.semester || '').toLowerCase().includes(kw)
+        );
+    }
+
+    function syncSidebarActive(targetHash) {
+        const hash = targetHash || window.location.hash || '#transcriptSection';
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === hash);
+        });
+    }
+
     function renderTranscript(data) {
         document.getElementById('portalWelcome').textContent = `${data.name} · 个人学业中心`;
+        const gradeText = data.grade ? `${data.grade} 级` : '未填写年级';
         document.getElementById('portalSub').textContent =
-            `学号 ${data.studentNo} · ${data.grade || '-'} 级 · ${data.major || '未填写专业'}`;
+            `学号 ${data.studentNo} · ${gradeText} · ${data.major || '未填写专业'}`;
         document.getElementById('myTotalCredits').textContent = formatNumber(data.totalCredits, 1);
         document.getElementById('myEarnedCredits').textContent = formatNumber(data.earnedCredits, 1);
         document.getElementById('myGpa').textContent = formatNumber(data.gpa, 2);
 
         const courses = data.courses || [];
         enrolledCodes = new Set(courses.map(c => c.courseCode));
+
+        const failed = courses.filter(c => c.score != null && Number(c.score) < 60);
+        if (warningBanner) {
+            if (failed.length > 0) {
+                const details = failed.map(c =>
+                    `《${escapeHtml(c.courseName)}》(${formatScoreValue(Number(c.score))} 分)`
+                ).join('、');
+                warningBanner.innerHTML = `
+                    <div class="warning-banner">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 auto;margin-top:1px;">
+                            <path d="M12 4 2.5 20h19L12 4Z"/>
+                            <path d="M12 10v5M12 17.6v.4"/>
+                        </svg>
+                        <div>
+                            <strong>学业提醒：你有 ${failed.length} 门课程成绩未及格（&lt; 60 分）</strong>
+                            <p>涉及课程：${details}，请关注重修或学业辅导安排。</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                warningBanner.innerHTML = '';
+            }
+        }
 
         if (!courses.length) {
             enrollBody.innerHTML = `<tr><td colspan="6">${emptyState('暂未选课', '可在下方课程目录中选择课程')}</td></tr>`;
@@ -57,7 +106,8 @@
 
     function renderCatalog(courses) {
         if (!courses.length) {
-            catalogBody.innerHTML = `<tr><td colspan="6">${emptyState('暂无开设课程', '')}</td></tr>`;
+            const msg = catalogKeyword.trim() ? '换个关键词试试' : '';
+            catalogBody.innerHTML = `<tr><td colspan="6">${emptyState('暂无匹配课程', msg)}</td></tr>`;
             return;
         }
         catalogBody.innerHTML = courses.map(c => {
@@ -127,5 +177,20 @@
         }
     });
 
-    document.addEventListener('DOMContentLoaded', loadPortal);
+    if (catalogKeywordInput) {
+        catalogKeywordInput.addEventListener('input', event => {
+            catalogKeyword = event.target.value;
+            renderCatalog(filterCatalog());
+        });
+    }
+
+    document.querySelectorAll('.sidebar .nav-link[href^="#"]').forEach(link => {
+        link.addEventListener('click', () => syncSidebarActive(link.getAttribute('href')));
+    });
+    window.addEventListener('hashchange', () => syncSidebarActive());
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncSidebarActive();
+        loadPortal();
+    });
 })();

@@ -59,7 +59,8 @@
         records.forEach(item => rows.set(String(item.id), item));
 
         if (!records.length) {
-            tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无学生', '点击右上角新增学生')}</td></tr>`;
+            const hint = isAdminRole() ? '点击右上角新增学生' : '当前筛选条件下暂无匹配学生';
+            tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无学生', hint)}</td></tr>`;
             return;
         }
 
@@ -125,7 +126,7 @@
                 </div>
                 <div class="section-title">
                     <span>课程成绩（${(data.courses || []).length} 条记录）</span>
-                    <a class="btn btn-primary btn-sm" href="/enrollments?studentId=${data.id}">选课与录分</a>
+                    <a class="btn btn-primary btn-sm" href="/enrollments?studentId=${data.id}">${isAdminRole() ? '选课与录分' : '去录分'}</a>
                 </div>
                 ${renderTranscript(data.courses || [])}
             `;
@@ -177,7 +178,7 @@
             document.getElementById('studentId').value = student.id;
             document.getElementById('studentNo').value = student.studentNo || '';
             document.getElementById('studentName').value = student.name || '';
-            document.getElementById('studentGender').value = student.gender || '男';
+            document.getElementById('studentGender').value = student.gender || '';
             document.getElementById('studentGrade').value = student.grade || '';
             document.getElementById('studentMajor').value = student.major || '';
             document.getElementById('studentPhone').value = student.phone || '';
@@ -286,7 +287,9 @@
     });
     form.addEventListener('submit', save);
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+        const me = await window.authReady;
+        if (!me) return;
         loadMajors();
         load();
     });

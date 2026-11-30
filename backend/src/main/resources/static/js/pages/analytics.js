@@ -1,10 +1,13 @@
 (function () {
     async function load() {
+        const me = await window.authReady;
+        if (!me) return;
         try {
             const data = await apiGet('/api/analytics/overview');
-            setText('analyticsScored', formatNumber(data.scoredCount));
-            setText('analyticsAverage', formatNumber(data.averageScore, 1));
-            setText('analyticsPassRate', `${formatNumber(data.passRate, 1)}%`);
+            const scoredCount = Number(data.scoredCount || 0);
+            setText('analyticsScored', formatNumber(scoredCount));
+            setText('analyticsAverage', scoredCount > 0 ? formatNumber(data.averageScore, 1) : '--');
+            setText('analyticsPassRate', scoredCount > 0 ? `${formatNumber(data.passRate, 1)}%` : '--');
             renderBars('analyticsScoreChart', data.scoreDistribution || [], '条');
             renderMajorBars(data.majorAverages || []);
             renderStudentRanks(data.studentRanks || []);
@@ -28,12 +31,13 @@
         }
         const max = Math.max(...items.map(item => Number(item.value || 0)), 1);
         container.innerHTML = items.map(item => {
-            const width = Math.max(3, Number(item.value || 0) / max * 100);
+            const val = Number(item.value || 0);
+            const width = val <= 0 ? 0 : Math.max(3, val / max * 100);
             return `
                 <div class="bar-item">
                     <div class="bar-head">
                         <span>${escapeHtml(item.label)}</span>
-                        <strong>${formatNumber(item.value)}${suffix}</strong>
+                        <strong>${formatNumber(val)}${suffix}</strong>
                     </div>
                     <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
                 </div>
