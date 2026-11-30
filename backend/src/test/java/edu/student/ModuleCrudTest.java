@@ -88,9 +88,8 @@ class ModuleCrudTest {
         s.setMajor("软件工程");
         Student created = studentService.create(s);
         assertNotNull(created.getId());
-
-        jdbc.update("INSERT INTO sys_user(username, password, role, student_id) VALUES (?, 'pass', 'ROLE_STUDENT', ?)",
-                "2026990001", created.getId());
+        assertEquals("2026990001", jdbc.queryForObject(
+                "SELECT username FROM sys_user WHERE student_id = ?", String.class, created.getId()));
 
         created.setStudentNo("2026990002");
         created.setMajor("计算机科学");
@@ -120,6 +119,7 @@ class ModuleCrudTest {
         c.setCourseName("容量测试课");
         c.setCapacity(1);
         Course savedCourse = courseService.create(c);
+        assertEquals(0L, savedCourse.getEnrolledCount());
 
         Long s1 = studentService.page(1, 1, "2024002201").getRecords().get(0).getId();
         Long s2 = studentService.page(1, 1, "2024002202").getRecords().get(0).getId();
@@ -133,6 +133,14 @@ class ModuleCrudTest {
 
         // 超容量应抛 BizException
         assertThrows(BizException.class, () -> enrollmentService.enroll(s2, savedCourse.getId()));
+
+        // 成绩小数位数超过 2 位应返回 BizException
+        assertThrows(BizException.class, () -> enrollmentService.updateScore(e1.getId(), new BigDecimal("88.123")));
+
+        // 更新课程应返回最新 enrolledCount 且不允许缩容至小于已选人数
+        savedCourse.setCourseName("容量测试课修订");
+        Course updatedCourse = courseService.update(savedCourse.getId(), savedCourse);
+        assertEquals(1L, updatedCourse.getEnrolledCount());
 
         // 未出成绩退课后允许同一学生重选，不撞唯一约束
         enrollmentService.drop(e1.getId());
