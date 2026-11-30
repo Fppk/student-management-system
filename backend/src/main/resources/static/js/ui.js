@@ -192,55 +192,87 @@ function initShell() {
         if (event.key === 'Escape') closeDrawer();
     });
 
-    initAuthChip();
+    initAuthGuard();
 }
 
 function roleLabel(role) {
     if (role === 'ROLE_ADMIN') return '系统管理员';
-    if (role === 'ROLE_TEACHER') return '教师账号';
-    if (role === 'ROLE_STUDENT') return '学生账号';
+    if (role === 'ROLE_TEACHER') return '教师';
+    if (role === 'ROLE_STUDENT') return '学生';
     return role || '已登录';
 }
 
-async function initAuthChip() {
+function clearAuthStorage() {
+    localStorage.removeItem('sms_token');
+    localStorage.removeItem('sms_user');
+}
+
+function enforcePageRole(role) {
+    const path = window.location.pathname;
+    if (role === 'ROLE_STUDENT' && path !== '/my') {
+        window.location.replace('/my');
+        return false;
+    }
+    if (role === 'ROLE_TEACHER' && (path === '/users' || path === '/my')) {
+        window.location.replace('/');
+        return false;
+    }
+    if (role === 'ROLE_ADMIN' && path === '/my') {
+        window.location.replace('/');
+        return false;
+    }
+    return true;
+}
+
+async function initAuthGuard() {
+    const path = window.location.pathname;
+    if (path === '/login') {
+        return;
+    }
+
     const token = localStorage.getItem('sms_token');
+    if (!token) {
+        clearAuthStorage();
+        window.location.replace('/login');
+        return;
+    }
+
+    const cachedRaw = localStorage.getItem('sms_user');
+    if (cachedRaw) {
+        try {
+            const cached = JSON.parse(cachedRaw);
+            if (cached?.role) {
+                if (!enforcePageRole(cached.role)) return;
+                document.body.dataset.role = cached.role;
+            }
+        } catch (_) {}
+    }
+
     const avatar = document.getElementById('userAvatar');
     const nameEl = document.getElementById('userDisplayName');
     const roleEl = document.getElementById('userRoleText');
     const logoutBtn = document.getElementById('logoutBtn');
-    if (!avatar || !nameEl || !roleEl) return;
-
-    const resetGuest = () => {
-        localStorage.removeItem('sms_token');
-        localStorage.removeItem('sms_user');
-        avatar.textContent = '演';
-        nameEl.textContent = '演示模式';
-        roleEl.textContent = '点击登录账号';
-        if (logoutBtn) logoutBtn.style.display = 'none';
-    };
-
-    if (!token) {
-        resetGuest();
-        return;
-    }
 
     try {
         const me = await apiGet('/api/auth/me');
         localStorage.setItem('sms_user', JSON.stringify(me));
-        avatar.textContent = initials(me.username);
-        nameEl.textContent = me.username;
-        roleEl.textContent = roleLabel(me.role);
+        if (!enforcePageRole(me.role)) return;
+        document.body.dataset.role = me.role;
+
+        if (avatar) avatar.textContent = initials(me.username);
+        if (nameEl) nameEl.textContent = me.username;
+        if (roleEl) roleEl.textContent = roleLabel(me.role);
         if (logoutBtn) {
             logoutBtn.style.display = 'grid';
             logoutBtn.onclick = async () => {
                 try { await apiPost('/api/auth/logout', {}); } catch (_) {}
-                resetGuest();
-                showToast('已退出登录');
-                if (location.pathname === '/users') location.reload();
+                clearAuthStorage();
+                window.location.replace('/login');
             };
         }
     } catch (_) {
-        resetGuest();
+        clearAuthStorage();
+        window.location.replace('/login');
     }
 }
 

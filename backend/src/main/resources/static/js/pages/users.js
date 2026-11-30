@@ -7,8 +7,7 @@
     async function load() {
         const token = localStorage.getItem('sms_token');
         if (!token) {
-            card.style.display = 'none';
-            prompt.style.display = 'block';
+            window.location.replace('/login');
             return;
         }
         card.style.display = 'block';
@@ -42,7 +41,7 @@
         } catch (error) {
             card.style.display = 'none';
             prompt.style.display = 'block';
-            showToast(error.message || '请先登录', 'error');
+            showToast(error.message || '无权访问', 'error');
         }
     }
 

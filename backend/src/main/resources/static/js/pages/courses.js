@@ -69,8 +69,8 @@
                     <td>
                         <div class="row-actions">
                             <button class="btn btn-sm" type="button" data-action="detail" data-id="${item.id}">名单</button>
-                            <button class="btn btn-sm" type="button" data-action="edit" data-id="${item.id}">编辑</button>
-                            <button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${item.id}">删除</button>
+                            <button class="btn btn-sm admin-only" type="button" data-action="edit" data-id="${item.id}">编辑</button>
+                            <button class="btn btn-sm btn-danger admin-only" type="button" data-action="delete" data-id="${item.id}">删除</button>
                         </div>
                     </td>
                 </tr>

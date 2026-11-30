@@ -20,7 +20,7 @@
                 </div>
             </div>
 
-            <section class="card" style="margin-bottom:18px;">
+            <section class="card admin-only" style="margin-bottom:18px;">
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">快速选课</h2>
@@ -51,6 +51,11 @@
                             </select>
                             <select class="select" id="filterCourse">
                                 <option value="">全部课程</option>
+                            </select>
+                            <select class="select" id="filterStatus" aria-label="按状态筛选">
+                                <option value="">全部状态</option>
+                                <option value="已选">待录分（已选）</option>
+                                <option value="已修">已出分（已修）</option>
                             </select>
                             <button class="btn btn-ghost" id="resetFilterBtn" type="button">重置筛选</button>
                         </div>

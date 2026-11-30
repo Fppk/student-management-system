@@ -85,8 +85,8 @@
                 <td>
                     <div class="row-actions">
                         <button class="btn btn-sm" type="button" data-action="detail" data-id="${item.id}">详情</button>
-                        <button class="btn btn-sm" type="button" data-action="edit" data-id="${item.id}">编辑</button>
-                        <button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${item.id}">删除</button>
+                        <button class="btn btn-sm admin-only" type="button" data-action="edit" data-id="${item.id}">编辑</button>
+                        <button class="btn btn-sm btn-danger admin-only" type="button" data-action="delete" data-id="${item.id}">删除</button>
                     </div>
                 </td>
             </tr>
@@ -119,13 +119,13 @@
                     <div class="info-item"><span>所在专业</span><strong>${escapeHtml(data.major || '-')}</strong></div>
                 </div>
                 <div class="mini-stats">
-                    <div class="mini-stat"><span>总学分</span><strong>${formatNumber(data.totalCredits, 1)}</strong></div>
+                    <div class="mini-stat"><span>已选学分</span><strong>${formatNumber(data.totalCredits, 1)}</strong></div>
                     <div class="mini-stat"><span>已获学分</span><strong>${formatNumber(data.earnedCredits, 1)}</strong></div>
                     <div class="mini-stat"><span>GPA</span><strong>${formatNumber(data.gpa, 2)}</strong></div>
                 </div>
                 <div class="section-title">
                     <span>课程成绩（${(data.courses || []).length} 条记录）</span>
-                    <a class="btn btn-primary btn-sm" href="/enrollments?studentId=${data.id}">去选课 / 录分</a>
+                    <a class="btn btn-primary btn-sm" href="/enrollments?studentId=${data.id}">选课与录分</a>
                 </div>
                 ${renderTranscript(data.courses || [])}
             `;

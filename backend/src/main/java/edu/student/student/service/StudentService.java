@@ -82,15 +82,23 @@ public class StudentService {
         return studentMapper.selectById(student.getId());
     }
 
+    @Transactional
     public Student update(Long id, Student req) {
         Student existing = getById(id);
+        String oldNo = existing.getStudentNo();
         String newNo = req.getStudentNo().trim();
-        if (!newNo.equals(existing.getStudentNo())) {
+        if (!newNo.equals(oldNo)) {
             Long dup = studentMapper.selectCount(new LambdaQueryWrapper<Student>()
                     .eq(Student::getStudentNo, newNo)
                     .ne(Student::getId, id));
             if (dup != null && dup > 0) {
                 throw new BizException(400, "学号已被其他学生占用：" + newNo);
+            }
+            Long userDup = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM sys_user WHERE username = ? AND (student_id IS NULL OR student_id <> ?)",
+                    Long.class, newNo, id);
+            if (userDup != null && userDup > 0) {
+                throw new BizException(400, "系统登录用户名已被占用，无法变更为学号：" + newNo);
             }
         }
         existing.setStudentNo(newNo);
@@ -100,6 +108,9 @@ public class StudentService {
         existing.setMajor(trimNullable(req.getMajor()));
         existing.setPhone(trimNullable(req.getPhone()));
         studentMapper.updateById(existing);
+        if (!newNo.equals(oldNo)) {
+            jdbc.update("UPDATE sys_user SET username = ? WHERE student_id = ? AND role = 'ROLE_STUDENT'", newNo, id);
+        }
         return studentMapper.selectById(id);
     }
 
@@ -116,6 +127,7 @@ public class StudentService {
         if (enrolled != null && enrolled > 0) {
             throw new BizException(400, "该学生还有 " + enrolled + " 条选课记录，请先退课后再删除");
         }
+        jdbc.update("DELETE FROM sys_user WHERE student_id = ? AND role = 'ROLE_STUDENT'", id);
         studentMapper.hardDeleteById(id);
     }
 }

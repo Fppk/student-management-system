@@ -1,5 +1,5 @@
 (function () {
-    const state = { page: 1, size: 8, total: 0, pages: 1, studentId: '', courseId: '' };
+    const state = { page: 1, size: 8, total: 0, pages: 1, studentId: '', courseId: '', status: '' };
     const rows = new Map();
     const tbody = document.getElementById('enrollmentTableBody');
     const scoreDialog = document.getElementById('scoreDialog');
@@ -46,6 +46,7 @@
             const params = new URLSearchParams({ page: state.page, size: state.size });
             if (state.studentId) params.set('studentId', state.studentId);
             if (state.courseId) params.set('courseId', state.courseId);
+            if (state.status) params.set('status', state.status);
             const page = await apiGet(`/api/enrollments?${params}`);
             state.total = Number(page.total || 0);
             state.pages = Math.max(1, Number(page.pages || 1));
@@ -75,7 +76,9 @@
             tbody.innerHTML = `<tr><td colspan="7">${emptyState('暂无选课记录', '在上方选择学生和课程进行选课')}</td></tr>`;
             return;
         }
-        tbody.innerHTML = records.map(item => `
+        tbody.innerHTML = records.map(item => {
+            const scored = item.score != null || item.status === '已修';
+            return `
             <tr>
                 <td>
                     <strong>${escapeHtml(item.studentName || '-')}</strong>
@@ -92,11 +95,13 @@
                 <td>
                     <div class="row-actions">
                         <button class="btn btn-sm" type="button" data-action="score" data-id="${item.id}">录入成绩</button>
-                        <button class="btn btn-sm btn-danger" type="button" data-action="drop" data-id="${item.id}">退课</button>
+                        <button class="btn btn-sm btn-danger admin-only" type="button" data-action="drop" data-id="${item.id}"
+                                ${scored ? 'disabled title="已录入成绩，不可退课"' : ''}>退课</button>
                     </div>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     async function enroll() {
@@ -191,11 +196,18 @@
         state.page = 1;
         loadData();
     });
+    document.getElementById('filterStatus').addEventListener('change', event => {
+        state.status = event.target.value;
+        state.page = 1;
+        loadData();
+    });
     document.getElementById('resetFilterBtn').addEventListener('click', () => {
         document.getElementById('filterStudent').value = '';
         document.getElementById('filterCourse').value = '';
+        document.getElementById('filterStatus').value = '';
         state.studentId = '';
         state.courseId = '';
+        state.status = '';
         state.page = 1;
         loadData();
     });

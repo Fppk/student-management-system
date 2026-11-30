@@ -30,6 +30,7 @@
 | 选课与成绩录入 | `/enrollments` | `edu.student.enrollment.controller.*`<br>`edu.student.enrollment.service.*` | `templates/enrollments.html`<br>`static/js/pages/enrollments.js` |
 | 成绩分析 | `/analytics` | `edu.student.web.controller.Analytics*`<br>`edu.student.web.service.AnalyticsService` | `templates/analytics.html`<br>`static/js/pages/analytics.js` |
 | 学业预警 | `/warnings` | `edu.student.web.controller.Warning*`<br>`edu.student.web.service.WarningService` | `templates/warnings.html`<br>`static/js/pages/warnings.js` |
+| 学生个人中心 | `/my` | `edu.student.student.controller.StudentPortal*` | `templates/student-portal.html`<br>`static/js/pages/student-portal.js` |
 | 系统登录 & 账号管理 | `/login` · `/users` | `edu.student.system.controller.*`<br>`edu.student.system.service.AuthService` | `templates/login.html`、`users.html`<br>`static/js/pages/login.js`、`users.js` |
 | 公共样式 / 导航 / 工具 | 全局 | `edu.student.common.*`（`Result` / `GlobalExceptionHandler` / `BizException`） | `templates/fragments/layout.html`<br>`static/css/app.css`、`static/js/api.js`、`ui.js` |
 | 错误页 | 404 / 500 | `edu.student.common.GlobalExceptionHandler` | `templates/error/404.html`、`500.html` |
@@ -44,5 +45,5 @@
 2. **禁止提交的文件**：`backend/db/`、`target/`、`*.log`、`*.mv.db`、`*.lock.db`、`.env`、临时调试截图。
 3. **禁止在 Java 里写建表/改表 SQL**：表结构统一放在 `backend/src/main/resources/schema.sql`；测试统一用 `jdbc:h2:mem:...` 内存库，不碰本地文件库。
 4. **修改 `schema.sql` 时**：必须保证 `SmokeTest`、`ModuleCrudTest`、`ApiV1Test` 全部通过。
-5. **新增登录/鉴权（`system` 模块）时**：不得直接拦截导致已有集成测试（`MockMvc`）或现有页面 `api.js` 全盘 401/403 失败；若加拦截器，必须同步处理好测试放行或登录态兼容，确保 `./mvnw clean verify` 全绿。
+5. **鉴权与三角色 RBAC**：`app.auth.enabled` 默认为 `true`（仅业务隔离单测可覆写关闭）。所有 `/api/**` 均受 `AuthInterceptor` 拦截并校验角色与数据归属：`ROLE_ADMIN` 全权限、`ROLE_TEACHER` 只读+录分、`ROLE_STUDENT` 仅限 `/my` 与 `/api/my/**`（严禁看见或操作管理后台）。
 6. **响应格式统一**：所有 `/api/**` REST 接口统一返回 `Result<T>`；业务校验失败直接抛 `BizException(code, message)`，不要在 Controller 里手写 `try/catch`。

@@ -49,3 +49,7 @@ app:
     seed: true
     # /init/status 是否对所有人开放（dev 下建议 true，方便组员自查；prod 关闭）
     status-public: true
+  auth:
+    # 是否启用接口登录与角色权限校验（默认开启，自动化业务单测可按需关闭）
+    enabled: true
+    token-ttl-hours: 24

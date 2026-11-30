@@ -4,6 +4,7 @@ import edu.student.common.BizException;
 import edu.student.course.entity.Course;
 import edu.student.course.service.CourseService;
 import edu.student.enrollment.entity.Enrollment;
+import edu.student.enrollment.mapper.EnrollmentMapper;
 import edu.student.enrollment.service.EnrollmentService;
 import edu.student.student.entity.Student;
 import edu.student.student.service.StudentService;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "app.init.schema=true",
-        "app.init.seed=true"
+        "app.init.seed=true",
+        "app.auth.enabled=false"
 })
 @ActiveProfiles("dev")
 @AutoConfigureMockMvc
@@ -41,11 +44,17 @@ class ModuleCrudTest {
     EnrollmentService enrollmentService;
 
     @Autowired
+    EnrollmentMapper enrollmentMapper;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
     MockMvc mockMvc;
 
     @Test
     void pagesRenderOk() throws Exception {
-        for (String path : new String[]{"/", "/students", "/courses", "/enrollments"}) {
+        for (String path : new String[]{"/", "/students", "/courses", "/enrollments", "/my", "/login", "/users"}) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
         }
     }
@@ -72,7 +81,7 @@ class ModuleCrudTest {
     }
 
     @Test
-    void studentCrudWorks() {
+    void studentCrudAndAccountSyncWork() {
         Student s = new Student();
         s.setStudentNo("2026990001");
         s.setName("测试同学");
@@ -80,16 +89,24 @@ class ModuleCrudTest {
         Student created = studentService.create(s);
         assertNotNull(created.getId());
 
+        jdbc.update("INSERT INTO sys_user(username, password, role, student_id) VALUES (?, 'pass', 'ROLE_STUDENT', ?)",
+                "2026990001", created.getId());
+
+        created.setStudentNo("2026990002");
         created.setMajor("计算机科学");
         Student updated = studentService.update(created.getId(), created);
         assertEquals("计算机科学", updated.getMajor());
+        assertEquals("2026990002", jdbc.queryForObject(
+                "SELECT username FROM sys_user WHERE student_id = ?", String.class, created.getId()));
 
         studentService.delete(created.getId());
         assertThrows(BizException.class, () -> studentService.getById(created.getId()));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user WHERE student_id = ?", Integer.class, created.getId()));
 
         // 删除后可重新创建同一学号（无幽灵冲突）
         Student recreated = new Student();
-        recreated.setStudentNo("2026990001");
+        recreated.setStudentNo("2026990002");
         recreated.setName("复用学号同学");
         Student again = studentService.create(recreated);
         assertNotNull(again.getId());
@@ -111,19 +128,25 @@ class ModuleCrudTest {
         assertNotNull(e1.getId());
         assertEquals("张三", e1.getStudentName());
 
+        // 状态筛选：已选
+        assertTrue(enrollmentService.page(1, 10, s1, savedCourse.getId(), "已选").getTotal() == 1);
+
         // 超容量应抛 BizException
         assertThrows(BizException.class, () -> enrollmentService.enroll(s2, savedCourse.getId()));
 
-        // 成绩校验（支持两位小数）
-        assertThrows(BizException.class, () -> enrollmentService.updateScore(e1.getId(), new BigDecimal("101")));
-        enrollmentService.updateScore(e1.getId(), new BigDecimal("88.25"));
-
-        // 退课后允许同一学生重选，不撞唯一约束
+        // 未出成绩退课后允许同一学生重选，不撞唯一约束
         enrollmentService.drop(e1.getId());
         Enrollment e1Again = enrollmentService.enroll(s1, savedCourse.getId());
         assertNotNull(e1Again.getId());
 
-        enrollmentService.drop(e1Again.getId());
+        // 成绩校验（支持两位小数），出分后禁止退课
+        assertThrows(BizException.class, () -> enrollmentService.updateScore(e1Again.getId(), new BigDecimal("101")));
+        enrollmentService.updateScore(e1Again.getId(), new BigDecimal("88.25"));
+        assertTrue(enrollmentService.page(1, 10, s1, savedCourse.getId(), "已修").getTotal() == 1);
+        assertThrows(BizException.class, () -> enrollmentService.drop(e1Again.getId()));
+
+        // 清理测试课程与选课记录
+        enrollmentMapper.hardDeleteById(e1Again.getId());
         courseService.delete(savedCourse.getId());
 
         // 删除课程后可复用同一课程代码

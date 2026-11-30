@@ -11,7 +11,15 @@
    mvnw.cmd spring-boot:run
    ```
    第一次会自动下载依赖（`.mvn/wrapper` 自带 Maven，不需要单独装 Maven）。
-3. 浏览器打开 **http://localhost:8080/init/status** —— 看到 `initState: OK`、四张表都有行数，就成功了。
+3. 浏览器打开 **http://localhost:8080/login** 登录使用（或访问 **http://localhost:8080/init/status** 检查数据库初始化是否 `initState: OK`）。
+
+### 内置初始化账号（来自 `data.sql`）
+
+| 角色 | 用户名 | 密码 | 权限范围 |
+| --- | --- | --- | --- |
+| 管理员 (`ROLE_ADMIN`) | `admin` | `admin123` | 全部管理功能、系统账号与运维工具 |
+| 教师 (`ROLE_TEACHER`) | `teacher` | `teacher123` | 查看看板/学生/课程/分析/预警、录入成绩 |
+| 学生 (`ROLE_STUDENT`) | `2024002201` | `student123` | 专属个人学业中心 `/my`（个人成绩单、选课与退课） |
 
 **不需要**：安装 MySQL、装 Node、装 bash、手动导入 SQL。数据库文件自动生成在 `backend/db/`（已在 gitignore，不进版本库）。
 

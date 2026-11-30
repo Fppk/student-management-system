@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:replace="~{fragments/layout :: head('学生个人中心')}"></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="sidebar-brand" href="/my">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 9.5 12 4l9 5.5-9 5.5L3 9.5Z"/>
+                    <path d="M6 12.2V17c2.8 2.2 9.2 2.2 12 0v-4.8"/>
+                    <path d="M21 9.5V15"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <strong>学生个人中心</strong>
+                <span>学业与选课服务</span>
+            </span>
+        </a>
+
+        <div class="nav-group">
+            <div class="nav-label">我的服务</div>
+            <a class="nav-link active" href="#transcriptSection">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M5 4h14v16H5z"/>
+                    <path d="M8 8h8M8 12h8M8 16h5"/>
+                </svg>
+                我的成绩单
+            </a>
+            <a class="nav-link" href="#coursesSection">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13Z"/>
+                    <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5v-13Z"/>
+                </svg>
+                在线选课
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="status-line"><span class="status-dot"></span> 学生端在线</div>
+            <p>仅展示本人学籍、选课与成绩信息</p>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('个人学业中心')}"></header>
+
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Student Portal</p>
+                    <h1 class="page-title" id="portalWelcome">我的学业中心</h1>
+                    <p class="page-subtitle" id="portalSub">查看个人学籍、已选与已修课程成绩，并可进行在线选课及未出分课程退选。</p>
+                </div>
+            </div>
+
+            <div class="stat-grid cols-3" id="transcriptSection">
+                <div class="stat-card">
+                    <div class="stat-top"><span class="stat-label">已选学分</span></div>
+                    <div class="stat-value" id="myTotalCredits">--</div>
+                    <div class="stat-note">当前全部有效选课学分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span class="stat-label">已获学分</span></div>
+                    <div class="stat-value" id="myEarnedCredits">--</div>
+                    <div class="stat-note">成绩 ≥ 60 分的累计学分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span class="stat-label">加权 GPA</span></div>
+                    <div class="stat-value" id="myGpa">--</div>
+                    <div class="stat-note">4.0 制平均学分绩点</div>
+                </div>
+            </div>
+
+            <section class="card" style="margin-bottom:18px;">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">我的课程与成绩</h2>
+                        <p class="card-subtitle">已录入成绩的课程不可退课；未出分课程支持自主退选</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>课程</th>
+                            <th>学分</th>
+                            <th>状态</th>
+                            <th>成绩</th>
+                            <th>绩点</th>
+                            <th style="width:1%;">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="myEnrollmentsBody">
+                        <tr><td colspan="6"><div class="skeleton skeleton-line"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" id="coursesSection">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">可选课程目录</h2>
+                        <p class="card-subtitle">浏览全校开设课程与剩余容量，点击即可选修</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>课程</th>
+                            <th>任课教师</th>
+                            <th>学分</th>
+                            <th style="width:180px;">容量使用</th>
+                            <th>学期</th>
+                            <th style="width:1%;">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="catalogBody">
+                        <tr><td colspan="6"><div class="skeleton skeleton-line"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/student-portal.js"></script>
+</body>
+</html>

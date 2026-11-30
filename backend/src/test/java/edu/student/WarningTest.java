@@ -24,7 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "app.init.schema=true",
-        "app.init.seed=true"
+        "app.init.seed=true",
+        "app.auth.enabled=false"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")

@@ -1,75 +1,34 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="zh">
-<head th:replace="~{fragments/layout :: head('账号登录')}"></head>
-<body>
-<div class="app-shell">
-    <aside th:replace="~{fragments/layout :: sidebar('login')}"></aside>
-
-    <div class="app-main">
-        <header th:replace="~{fragments/layout :: topbar('账号登录')}"></header>
-
-        <main class="page">
-            <div class="page-head">
-                <div>
-                    <p class="eyebrow">Authentication</p>
-                    <h1 class="page-title">系统登录</h1>
-                    <p class="page-subtitle">当前系统支持免登演示模式；登录演示账号后可在顶栏切换身份，并访问受保护的「系统账号」管理页。</p>
-                </div>
-                <div class="page-actions">
-                    <a class="btn" href="/">返回首页</a>
-                </div>
+<head th:replace="~{fragments/layout :: head('系统登录')}"></head>
+<body class="login-page">
+<div class="login-shell">
+    <div class="login-card">
+        <div class="login-brand">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 9.5 12 4l9 5.5-9 5.5L3 9.5Z"/>
+                    <path d="M6 12.2V17c2.8 2.2 9.2 2.2 12 0v-4.8"/>
+                    <path d="M21 9.5V15"/>
+                </svg>
+            </span>
+            <div>
+                <h1>学生管理系统</h1>
+                <p>请使用系统分配的账号与密码登录</p>
             </div>
+        </div>
 
-            <div class="dashboard-grid">
-                <section class="card span-6">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">登录系统账号</h2>
-                            <p class="card-subtitle">校验成功后签发令牌并保存在本地浏览器</p>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <form id="loginForm" style="display:flex;flex-direction:column;gap:14px;">
-                            <div class="field">
-                                <label for="loginUsername">用户名 <span class="required">*</span></label>
-                                <input class="input" id="loginUsername" required placeholder="如 admin">
-                            </div>
-                            <div class="field">
-                                <label for="loginPassword">密码 <span class="required">*</span></label>
-                                <input class="input" id="loginPassword" type="password" required placeholder="请输入密码">
-                            </div>
-                            <div class="toolbar-group">
-                                <button class="btn btn-primary" id="loginSubmitBtn" type="submit">登录</button>
-                                <a class="btn btn-ghost" href="/users">前往系统账号页</a>
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-                <section class="card span-6">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">快捷填入演示账号</h2>
-                            <p class="card-subtitle">点击一键填入账号密码，方便答辩现场切换角色演示</p>
-                        </div>
-                    </div>
-                    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
-                        <button class="btn" type="button" data-demo-user="admin" data-demo-pass="admin123" style="justify-content:space-between;">
-                            <span><strong>admin</strong> · 系统管理员</span>
-                            <span class="badge badge-blue">admin123</span>
-                        </button>
-                        <button class="btn" type="button" data-demo-user="teacher" data-demo-pass="teacher123" style="justify-content:space-between;">
-                            <span><strong>teacher</strong> · 教师账号</span>
-                            <span class="badge badge-green">teacher123</span>
-                        </button>
-                        <button class="btn" type="button" data-demo-user="2024002201" data-demo-pass="student123" style="justify-content:space-between;">
-                            <span><strong>2024002201</strong> · 张三（学生）</span>
-                            <span class="badge badge-amber">student123</span>
-                        </button>
-                    </div>
-                </section>
+        <form id="loginForm" class="login-form">
+            <div class="field">
+                <label for="loginUsername">用户名 / 学号 <span class="required">*</span></label>
+                <input class="input" id="loginUsername" autocomplete="username" required placeholder="请输入用户名或学号">
             </div>
-        </main>
+            <div class="field">
+                <label for="loginPassword">登录密码 <span class="required">*</span></label>
+                <input class="input" id="loginPassword" type="password" autocomplete="current-password" required placeholder="请输入密码">
+            </div>
+            <button class="btn btn-primary" id="loginSubmitBtn" type="submit" style="width:100%;margin-top:6px;">登录系统</button>
+        </form>
     </div>
 </div>
 
