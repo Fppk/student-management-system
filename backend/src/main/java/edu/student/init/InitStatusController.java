@@ -1,5 +1,6 @@
 package edu.student.init;
 
+import edu.student.common.BizException;
 import edu.student.common.Result;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,15 +22,20 @@ import java.util.Map;
 public class InitStatusController {
 
     private final InitStatusService status;
+    private final InitProperties props;
     private final JdbcTemplate jdbc;
 
-    public InitStatusController(InitStatusService status, JdbcTemplate jdbc) {
+    public InitStatusController(InitStatusService status, InitProperties props, JdbcTemplate jdbc) {
         this.status = status;
+        this.props = props;
         this.jdbc = jdbc;
     }
 
     @GetMapping("/status")
     public Result<Map<String, Object>> status() {
+        if (!props.isStatusPublic()) {
+            throw new BizException(403, "当前环境已关闭状态自检接口");
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("initState", status.getState().name());
         body.put("message", status.getMessage());
@@ -56,6 +62,9 @@ public class InitStatusController {
     /** 元信息：启动参数与环境（截图贴到群里，方便对照排查）。 */
     @GetMapping("/meta")
     public Result<Map<String, Object>> meta() {
+        if (!props.isStatusPublic()) {
+            throw new BizException(403, "当前环境已关闭状态自检接口");
+        }
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("os", System.getProperty("os.name"));
         m.put("javaVersion", System.getProperty("java.version"));
