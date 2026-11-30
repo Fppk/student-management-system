@@ -26,11 +26,20 @@ MERGE INTO sys_course (course_code, course_name, credit, teacher, capacity, seme
  ('CS301', '软件工程',           2.0, '钱老师', 90, '2026-2027-1'),
  ('CS401', '人工智能导论',       2.0, '孙老师', 50, '2026-2027-1');
 
--- 系统用户（演示账号，支持明文演示或 $sha256$ 摘要，由 system 模块登录逻辑校验）
+-- 系统用户（含管理员、教师及 10 名内置学生账号，支持明文或 $sha256$ 摘要）
 MERGE INTO sys_user (username, password, role, student_id) KEY (username) VALUES
  ('admin',      'admin123',   'ROLE_ADMIN',   NULL),
  ('teacher',    'teacher123', 'ROLE_TEACHER', NULL),
- ('2024002201', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002201'));
+ ('2024002201', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002201')),
+ ('2024002202', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002202')),
+ ('2024002203', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002203')),
+ ('2024002204', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002204')),
+ ('2024002205', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002205')),
+ ('2024002206', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002206')),
+ ('2024002207', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002207')),
+ ('2024002208', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002208')),
+ ('2024002209', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002209')),
+ ('2024002210', 'student123', 'ROLE_STUDENT', (SELECT id FROM sys_student WHERE student_no = '2024002210'));
 
 -- 选课与成绩演示数据（10 条：覆盖高分、及格、未录成绩及触发学业预警案例）
 MERGE INTO sys_enrollment (student_id, course_id, score, status) KEY (student_id, course_id) VALUES

@@ -56,10 +56,12 @@ public class AuthService {
                 throw new BizException(401, "关联学生档案不存在或已停用");
             }
         }
+        Instant now = Instant.now();
+        sessions.entrySet().removeIf(entry -> now.isAfter(entry.getValue().expiresAt()));
         String token = UUID.randomUUID().toString();
         long ttlHours = Math.max(1, authProperties.getTokenTtlHours());
         SessionUser sessionUser = new SessionUser(user.getUsername(), user.getRole(), user.getStudentId());
-        sessions.put(token, new SessionEntry(sessionUser, Instant.now().plus(ttlHours, ChronoUnit.HOURS)));
+        sessions.put(token, new SessionEntry(sessionUser, now.plus(ttlHours, ChronoUnit.HOURS)));
         return new LoginResult(token, user.getUsername(), user.getRole(), user.getStudentId());
     }
 
@@ -91,9 +93,29 @@ public class AuthService {
         }
     }
 
+    public void revokeByStudentId(Long studentId) {
+        if (studentId == null) return;
+        sessions.entrySet().removeIf(entry -> studentId.equals(entry.getValue().user().studentId()));
+    }
+
+    public void updateUsernameByStudentId(Long studentId, String newUsername) {
+        if (studentId == null || !StringUtils.hasText(newUsername)) return;
+        sessions.replaceAll((token, entry) -> {
+            SessionUser user = entry.user();
+            if (!studentId.equals(user.studentId())) {
+                return entry;
+            }
+            return new SessionEntry(
+                    new SessionUser(newUsername.trim(), user.role(), user.studentId()),
+                    entry.expiresAt());
+        });
+    }
+
     public IPage<SysUser> pageUsers(String rawToken, int page, int size) {
         requireAdmin(rawToken);
-        return userMapper.selectPage(new Page<>(page, size),
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), 1000);
+        return userMapper.selectPage(new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<SysUser>().orderByAsc(SysUser::getId));
     }
 
@@ -109,7 +131,9 @@ public class AuthService {
     private boolean matchesPassword(String raw, String stored) {
         if (stored == null) return false;
         if (stored.startsWith("$sha256$")) {
-            return stored.substring(8).equalsIgnoreCase(sha256(raw));
+            byte[] expected = stored.substring(8).toLowerCase().getBytes(StandardCharsets.UTF_8);
+            byte[] actual = sha256(raw).getBytes(StandardCharsets.UTF_8);
+            return MessageDigest.isEqual(expected, actual);
         }
         return MessageDigest.isEqual(
                 raw.getBytes(StandardCharsets.UTF_8),

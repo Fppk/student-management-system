@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,8 +16,7 @@ import java.util.Map;
 
 /**
  * 自检页 /init/status（第 1+4 章）。
- * 组员启动后浏览器打开就知道：数据库连没连上、表全不全、种子有没有、初始化成功否。
- * 数据库坏了也照样能返回（状态来自内存，不依赖库）。
+ * 启动后可快速检查数据库连接、关键表与有效记录数、初始化状态及只读连接串。
  */
 @RestController
 @RequestMapping("/init")
@@ -24,11 +25,13 @@ public class InitStatusController {
     private final InitStatusService status;
     private final InitProperties props;
     private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
 
-    public InitStatusController(InitStatusService status, InitProperties props, JdbcTemplate jdbc) {
+    public InitStatusController(InitStatusService status, InitProperties props, JdbcTemplate jdbc, DataSource dataSource) {
         this.status = status;
         this.props = props;
         this.jdbc = jdbc;
+        this.dataSource = dataSource;
     }
 
     @GetMapping("/status")
@@ -41,12 +44,13 @@ public class InitStatusController {
         body.put("message", status.getMessage());
         body.put("costMs", status.getCostMs());
         body.put("finishedAt", status.getFinishedAt() == null ? null : status.getFinishedAt().toString());
+        body.put("jdbcUrl", readJdbcUrl());
 
         List<String> tableCheck = new ArrayList<>();
         if (status.getState() == InitStatusService.State.OK) {
             for (String t : InitRunner.expectedTables()) {
                 try {
-                    Long n = jdbc.queryForObject("SELECT COUNT(*) FROM " + t, Long.class);
+                    Long n = jdbc.queryForObject("SELECT COUNT(*) FROM " + t + " WHERE deleted = 0", Long.class);
                     tableCheck.add(t + "=" + n);
                 } catch (Exception e) {
                     tableCheck.add(t + " 缺失: " + e.getMessage());
@@ -59,7 +63,7 @@ public class InitStatusController {
         return Result.ok(body);
     }
 
-    /** 元信息：启动参数与环境（截图贴到群里，方便对照排查）。 */
+    /** 元信息：运行环境基本信息（已脱敏，不暴露本机目录路径）。 */
     @GetMapping("/meta")
     public Result<Map<String, Object>> meta() {
         if (!props.isStatusPublic()) {
@@ -68,8 +72,14 @@ public class InitStatusController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("os", System.getProperty("os.name"));
         m.put("javaVersion", System.getProperty("java.version"));
-        m.put("javaHome", System.getProperty("java.home"));
-        m.put("workingDir", System.getProperty("user.dir"));
         return Result.ok(m);
+    }
+
+    private String readJdbcUrl() {
+        try (Connection conn = dataSource.getConnection()) {
+            return conn.getMetaData().getURL();
+        } catch (Exception e) {
+            return "unavailable";
+        }
     }
 }

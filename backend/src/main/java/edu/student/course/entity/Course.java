@@ -10,6 +10,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -23,6 +24,7 @@ public class Course {
 
     @NotBlank(message = "课程代码不能为空")
     @Size(max = 20, message = "课程代码长度不能超过 20")
+    @Pattern(regexp = "^[0-9A-Za-z_-]{2,20}$", message = "课程代码需为 2-20 位字母、数字、下划线或短横线")
     private String courseCode;
 
     @NotBlank(message = "课程名称不能为空")
@@ -32,12 +34,15 @@ public class Course {
     @DecimalMin(value = "0.0", message = "学分不能小于 0")
     @DecimalMax(value = "20.0", message = "学分不能超过 20")
     private BigDecimal credit;
+
+    @Size(max = 50, message = "任课教师长度不能超过 50")
     private String teacher;
 
     @Min(value = 1, message = "课程容量至少为 1")
     @Max(value = 9999, message = "课程容量不能超过 9999")
     private Integer capacity;
 
+    @Size(max = 20, message = "开课学期长度不能超过 20")
     private String semester;
     private LocalDateTime createTime;
 

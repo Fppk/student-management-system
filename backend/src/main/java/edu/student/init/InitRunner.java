@@ -43,8 +43,14 @@ public class InitRunner implements ApplicationRunner {
                 log.info("[init] schema.sql 执行完成");
             }
             if (props.isSeed()) {
-                runScript(conn, "data.sql");
-                log.info("[init] data.sql 执行完成");
+                if (countRows(conn, "SELECT COUNT(*) FROM sys_student") == 0) {
+                    runScript(conn, "data.sql");
+                    log.info("[init] data.sql 初始种子导入完成");
+                } else {
+                    log.info("[init] 检测到已有业务数据，跳过 data.sql 以保留本地修改");
+                }
+            } else if (countRows(conn, "SELECT COUNT(*) FROM sys_user WHERE deleted = 0") == 0) {
+                bootstrapProdAdmin(conn);
             }
             status.markOk(System.currentTimeMillis() - t0);
             log.info("[init] 初始化完成，耗时 {} ms。可访问 /init/status 查看", System.currentTimeMillis() - t0);
@@ -54,6 +60,26 @@ public class InitRunner implements ApplicationRunner {
             // 初始化失败直接让应用启动失败：防止在“表没建好/数据没灌好”的状态下开发
             throw new IllegalStateException("初始化失败，应用终止启动。请查看 /init/status 或日志。原因：" + e.getMessage(), e);
         }
+    }
+
+    private long countRows(Connection conn, String sql) throws Exception {
+        try (var st = conn.createStatement(); var rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        }
+    }
+
+    private void bootstrapProdAdmin(Connection conn) throws Exception {
+        if (countRows(conn, "SELECT COUNT(*) FROM sys_user WHERE username = 'admin'") > 0) {
+            return;
+        }
+        String envPwd = System.getenv("APP_ADMIN_PASSWORD");
+        String password = (envPwd != null && !envPwd.isBlank()) ? envPwd.trim() : "admin123";
+        try (var ps = conn.prepareStatement(
+                "INSERT INTO sys_user (username, password, role, student_id) VALUES ('admin', ?, 'ROLE_ADMIN', NULL)")) {
+            ps.setString(1, password);
+            ps.executeUpdate();
+        }
+        log.warn("[init] prod 空库已自动初始化默认管理员账号 admin（建议通过 APP_ADMIN_PASSWORD 指定密码）");
     }
 
     private void runScript(Connection conn, String name) throws Exception {

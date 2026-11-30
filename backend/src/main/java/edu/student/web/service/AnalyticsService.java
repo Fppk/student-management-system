@@ -81,7 +81,7 @@ public class AnalyticsService {
                 WHERE c.deleted = 0
                 GROUP BY c.id, c.course_code, c.course_name, c.teacher
                 HAVING COUNT(e.score) > 0
-                ORDER BY avg_score DESC
+                ORDER BY avg_score DESC, c.course_code ASC
                 """;
         return jdbc.query(sql, (rs, i) -> {
             long scored = rs.getLong("scored_count");

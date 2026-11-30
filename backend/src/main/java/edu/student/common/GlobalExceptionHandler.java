@@ -3,6 +3,7 @@ package edu.student.common;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -44,6 +45,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> onDuplicate(DuplicateKeyException e) {
         return ResponseEntity.badRequest()
                 .body(Result.fail(400, "数据已存在（学号、课程代码或选课记录重复），请检查后重试"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Result<Void>> onDataIntegrity(DataIntegrityViolationException e) {
+        log.warn("数据完整性约束校验失败：{}", e.getMessage());
+        return ResponseEntity.badRequest()
+                .body(Result.fail(400, "数据格式或长度不符合要求，请检查输入"));
     }
 
     @ExceptionHandler({
