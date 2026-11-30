@@ -82,7 +82,7 @@ public class EnrollmentService {
         if (student == null) {
             throw new BizException(404, "学生不存在，id=" + studentId);
         }
-        Course course = courseMapper.selectById(courseId);
+        Course course = courseMapper.selectByIdForUpdate(courseId);
         if (course == null) {
             throw new BizException(404, "课程不存在，id=" + courseId);
         }
