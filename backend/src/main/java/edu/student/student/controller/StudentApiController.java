@@ -9,6 +9,8 @@ import edu.student.student.service.StudentTranscriptService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/students")
 public class StudentApiController {
@@ -25,8 +27,14 @@ public class StudentApiController {
     public Result<IPage<Student>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String keyword) {
-        return Result.ok(studentService.page(page, size, keyword));
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String major) {
+        return Result.ok(studentService.page(page, size, keyword, major));
+    }
+
+    @GetMapping("/majors")
+    public Result<List<String>> majors() {
+        return Result.ok(studentService.listMajors());
     }
 
     @GetMapping("/{id}")

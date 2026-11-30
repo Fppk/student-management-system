@@ -1,10 +1,25 @@
 (function () {
-    const state = { page: 1, size: 8, total: 0, pages: 1, keyword: '' };
+    const state = { page: 1, size: 8, total: 0, pages: 1, keyword: '', major: '' };
     const rows = new Map();
 
     const tbody = document.getElementById('studentTableBody');
     const dialog = document.getElementById('studentDialog');
     const form = document.getElementById('studentForm');
+    const majorFilter = document.getElementById('studentMajorFilter');
+
+    async function loadMajors() {
+        if (!majorFilter) return;
+        try {
+            const majors = await apiGet('/api/students/majors');
+            const current = state.major;
+            majorFilter.innerHTML = '<option value="">全部专业</option>' +
+                (majors || []).map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+            majorFilter.value = (majors || []).includes(current) ? current : '';
+            state.major = majorFilter.value;
+        } catch (_) {
+            // 专业列表加载失败时保留默认“全部专业”选项，不影响主表格加载
+        }
+    }
 
     async function load() {
         tbody.innerHTML = skeletonRows(7);
@@ -14,6 +29,9 @@
                 size: state.size,
                 keyword: state.keyword
             });
+            if (state.major) {
+                params.set('major', state.major);
+            }
             const page = await apiGet(`/api/students?${params}`);
             state.total = Number(page.total || 0);
             state.pages = Math.max(1, Number(page.pages || 1));
@@ -190,6 +208,7 @@
             await (id ? apiPut(`/api/students/${id}`, payload) : apiPost('/api/students', payload));
             dialog.close();
             showToast(id ? '学生信息已更新' : '学生已新增');
+            await loadMajors();
             load();
         } catch (error) {
             showToast(error.message, 'error');
@@ -211,6 +230,7 @@
         try {
             await apiDelete(`/api/students/${id}`);
             showToast(`已删除学生：${name}`);
+            await loadMajors();
             load();
         } catch (error) {
             showToast(error.message, 'error');
@@ -235,9 +255,20 @@
     document.getElementById('studentResetBtn').addEventListener('click', () => {
         document.getElementById('studentKeyword').value = '';
         state.keyword = '';
+        if (majorFilter) {
+            majorFilter.value = '';
+        }
+        state.major = '';
         state.page = 1;
         load();
     });
+    if (majorFilter) {
+        majorFilter.addEventListener('change', event => {
+            state.major = event.target.value;
+            state.page = 1;
+            load();
+        });
+    }
     document.getElementById('studentKeyword').addEventListener('keydown', event => {
         if (event.key === 'Enter') {
             state.keyword = event.target.value.trim();
@@ -255,5 +286,8 @@
     });
     form.addEventListener('submit', save);
 
-    document.addEventListener('DOMContentLoaded', load);
+    document.addEventListener('DOMContentLoaded', () => {
+        loadMajors();
+        load();
+    });
 })();
