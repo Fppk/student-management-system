@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head th:replace="~{fragments/layout :: head('系统账号')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('users')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('系统账号')}"></header>
+
+        <main class="page">
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">System Users</p>
+                    <h1 class="page-title">系统账号</h1>
+                    <p class="page-subtitle">受令牌保护的账号列表接口（<code>/api/users</code>），已过滤密码字段，仅登录后可查看。</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-primary" href="/login">登录 / 切换账号</a>
+                </div>
+            </div>
+
+            <section class="card" id="usersAuthPrompt" style="display:none;">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <strong>当前处于免登演示模式</strong>
+                        <span>查看系统账号列表需要先登录任意演示账号（如 admin / admin123）。</span>
+                        <a class="btn btn-primary" href="/login" style="margin-top:8px;">前往登录</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" id="usersCard">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>角色</th>
+                            <th>关联学生 ID</th>
+                            <th>创建时间</th>
+                        </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                        <tr><td colspan="5"><div class="skeleton skeleton-line"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span class="table-info" id="usersPageInfo">加载中...</span>
+                    <div class="pager" id="usersPager"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: overlays}"></th:block>
+<script defer src="/js/pages/users.js"></script>
+</body>
+</html>
