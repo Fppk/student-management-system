@@ -1,6 +1,8 @@
 package edu.student.common;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,6 +23,8 @@ import java.util.stream.Collectors;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BizException.class)
     public ResponseEntity<Result<Void>> onBiz(BizException e) {
@@ -48,8 +52,9 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<Result<Void>> onBadRequest(Exception e) {
+        log.warn("请求参数错误：{}", e.getMessage());
         return ResponseEntity.badRequest()
-                .body(Result.fail(400, "请求参数格式错误或缺失：" + e.getMessage()));
+                .body(Result.fail(400, "请求参数格式错误或缺失，请检查输入"));
     }
 
     /**
@@ -63,7 +68,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Result<Void>> onAny(Exception e) {
+        log.error("未处理服务异常", e);
         return ResponseEntity.internalServerError()
-                .body(Result.fail(500, "服务内部错误：" + e.getMessage()));
+                .body(Result.fail(500, "服务内部错误，请稍后重试"));
     }
 }
